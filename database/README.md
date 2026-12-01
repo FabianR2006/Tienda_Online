@@ -27,6 +27,13 @@ El script crea las tablas si todavía no existen e inserta los datos de catálog
 
 Los premios de demostración tienen probabilidades de 40 %, 25 %, 20 %, 10 % y 5 % (total: 100 %). El esquema no fija cuántos puntos se ganan por compra; esa regla debe acordarse con el cliente.
 
+## Conectar la aplicación (catálogo)
+
+1. Importa `schema.sql` (como arriba) y luego `02_catalogo_presentacion.sql` en la misma base `pixel_loot`. El segundo archivo agrega icono, color, etiqueta y calificación a los productos y deja las descripciones del prototipo.
+2. La conexión está en `config/db.php` con los valores por defecto de XAMPP (usuario `root`, sin contraseña). Si tu equipo usa otros datos, crea `config/db.local.php` con las constantes que cambien; ese archivo no se sube al repositorio.
+3. Abre `config/probar_conexion.php` en el navegador para comprobar la conexión.
+4. `index.php` carga los productos con `obtenerProductos()` de `includes/catalogo.php`. Si la base no responde, la tienda muestra un aviso en el catálogo.
+
 ## Alcance actual
 
-Este esquema es un avance de diseño para la presentación académica. El prototipo todavía define productos en `index.php` y guarda carrito, puntos, premios, favoritos e historial en `localStorage`; **la aplicación aún no está conectada a esta base de datos**. Los productos y códigos de ejemplo son ficticios.
+El catálogo y las cuentas de usuario (registro e inicio de sesión, tabla `usuarios`) ya usan la base de datos. Carrito, puntos, premios, favoritos e historial siguen guardándose en `localStorage`, y los pedidos y la ruleta todavía no están conectados. Los productos y códigos de ejemplo son ficticios.

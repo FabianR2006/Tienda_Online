@@ -1,0 +1,55 @@
+<?php
+// Consultas del catálogo. Convierte las filas de la base de datos al formato
+// que ya usan assets/app.js y favorites.js (id, name, category, price, ...),
+// así el frontend no necesita cambios.
+require_once __DIR__ . '/../config/db.php';
+
+// El filtro de la tienda usa "Licencias"; en la base la categoría se llama "Licencias digitales".
+const ALIAS_CATEGORIAS = ['Licencias digitales' => 'Licencias'];
+const NOMBRES_TIPO = ['periferico' => 'Periférico', 'licencia_digital' => 'Licencia digital'];
+const TONOS_TARJETA = ['violet', 'blue', 'pink', 'orange', 'green', 'cyan'];
+
+function obtenerProductos(PDO $pdo): array
+{
+    $sql = "SELECT p.*, c.nombre AS categoria_nombre
+            FROM productos p
+            INNER JOIN categorias c ON c.id = p.categoria_id
+            WHERE p.estado IN ('activo', 'agotado')
+            ORDER BY p.id";
+
+    $productos = [];
+    foreach ($pdo->query($sql) as $posicion => $fila) {
+        $esDigital = $fila['tipo_producto'] === 'licencia_digital';
+        $agotado   = $fila['estado'] === 'agotado' || (int) $fila['cantidad_disponible'] === 0;
+        $precio    = (int) round((float) $fila['precio']);
+        $original  = (int) round((float) $fila['precio_original']);
+        $descuento = (int) round((float) $fila['porcentaje_descuento']);
+
+        if ($agotado) {
+            $disponibilidad = 'Agotado';
+        } elseif ($esDigital) {
+            $disponibilidad = 'Entrega digital por correo';
+        } else {
+            $disponibilidad = 'Disponible';
+        }
+
+        // icono, tono, etiqueta y calificacion vienen de database/02_catalogo_presentacion.sql.
+        // Si un producto nuevo no los tiene, se usan valores por defecto.
+        $productos[] = [
+            'id'           => (int) $fila['id'],
+            'name'         => $fila['nombre'],
+            'category'     => ALIAS_CATEGORIAS[$fila['categoria_nombre']] ?? $fila['categoria_nombre'],
+            'type'         => NOMBRES_TIPO[$fila['tipo_producto']] ?? 'Periférico',
+            'price'        => $precio,
+            'old'          => $original > $precio ? $original : 0,
+            'discount'     => $descuento,
+            'rating'       => isset($fila['calificacion']) ? number_format((float) $fila['calificacion'], 1, '.', '') : '—',
+            'icon'         => $fila['icono'] ?? '📦',
+            'tone'         => $fila['tono'] ?? TONOS_TARJETA[$posicion % count(TONOS_TARJETA)],
+            'tag'          => $fila['etiqueta'] ?? ($descuento > 0 ? 'Oferta' : ($esDigital ? 'Digital' : 'Nuevo')),
+            'description'  => $fila['descripcion'],
+            'availability' => $disponibilidad,
+        ];
+    }
+    return $productos;
+}
