@@ -42,6 +42,7 @@ $datos = [
     'descripcion' => $producto['descripcion'],
     'tipo_producto' => $producto['tipo_producto'],
     'precio_original' => number_format((float) $producto['precio_original'], 2, '.', ''),
+    'porcentaje_descuento' => number_format((float) $producto['porcentaje_descuento'], 2, '.', ''),
     'url_imagen' => isset($producto['ruta_imagen']) && filter_var($producto['ruta_imagen'], FILTER_VALIDATE_URL) ? $producto['ruta_imagen'] : '',
 ];
 $imagenActual = rutaImagenProductoSegura($producto['ruta_imagen'] ?? null);
@@ -55,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $archivoImagen = isset($_FILES['imagen']) && is_array($_FILES['imagen']) ? $_FILES['imagen'] : null;
     $categoriaId = filter_var($datos['categoria_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $precioTexto = $datos['precio_original'];
+    $descuentoTexto = $datos['porcentaje_descuento'];
 
     if (!validarCsrf()) {
         $errGeneral = 'El formulario expiró. Revisa los datos e inténtalo de nuevo.';
@@ -74,6 +76,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $precioTexto) || (float) $precioTexto <= 0) {
         $errores['precio_original'] = 'Escribe un precio mayor que cero, con máximo dos decimales.';
     }
+    if (!preg_match('/^\d{1,2}(?:\.\d{1,2})?$/D', $descuentoTexto) || (float) $descuentoTexto < 0 || (float) $descuentoTexto > 50) {
+        $errores['porcentaje_descuento'] = 'El descuento debe estar entre 0 % y 50 %.';
+    }
     $imagen = $datos['url_imagen'];
     if ($imagen !== '' && (mb_strlen($imagen, 'UTF-8') > 500 || filter_var($imagen, FILTER_VALIDATE_URL) === false || !in_array(strtolower((string) parse_url($imagen, PHP_URL_SCHEME)), ['http', 'https'], true))) {
         $errores['url_imagen'] = 'La imagen debe tener una URL válida que empiece por http:// o https://.';
@@ -90,10 +95,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $imagenGuardada = null;
         try {
             $pdo->beginTransaction();
-            $bloquear = $pdo->prepare('SELECT porcentaje_descuento FROM productos WHERE id = :producto AND vendedor_id = :vendedor FOR UPDATE');
+            $bloquear = $pdo->prepare('SELECT id FROM productos WHERE id = :producto AND vendedor_id = :vendedor FOR UPDATE');
             $bloquear->execute([':producto' => $productoId, ':vendedor' => $usuario['id']]);
-            $porcentaje = $bloquear->fetchColumn();
-            if ($porcentaje === false) {
+            if ($bloquear->fetchColumn() === false) {
                 throw new RuntimeException('El producto ya no está disponible en tu tienda.');
             }
 
@@ -104,7 +108,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->rollBack();
             } else {
                 $base = (float) $precioTexto;
-                $precioVenta = round($base * (1 - ((float) $porcentaje / 100)), 2);
+                $descuento = (float) $descuentoTexto;
+                $precioVenta = round($base * (1 - ($descuento / 100)), 2);
                 $nombreSlug = mb_strtolower($datos['nombre'], 'UTF-8');
                 $transliterado = function_exists('iconv') ? iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $nombreSlug) : false;
                 if ($transliterado !== false) {
@@ -120,7 +125,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $actualizar = $pdo->prepare(
                     'UPDATE productos
                      SET categoria_id = :categoria, nombre = :nombre, slug = :slug, descripcion = :descripcion,
-                         tipo_producto = :tipo, precio = :precio, precio_original = :original, ruta_imagen = :imagen
+                         tipo_producto = :tipo, precio = :precio, precio_original = :original,
+                         porcentaje_descuento = :descuento, ruta_imagen = :imagen
                      WHERE id = :producto AND vendedor_id = :vendedor'
                 );
                 $actualizar->execute([
@@ -131,6 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':tipo' => $datos['tipo_producto'],
                     ':precio' => number_format($precioVenta, 2, '.', ''),
                     ':original' => number_format($base, 2, '.', ''),
+                    ':descuento' => number_format($descuento, 2, '.', ''),
                     ':imagen' => $rutaImagen,
                     ':producto' => $productoId,
                     ':vendedor' => $usuario['id'],
@@ -195,8 +202,13 @@ abrirPaginaAuth('Editar producto', true);
                 <label for="precio_original">Precio base (COP)</label>
                 <input id="precio_original" name="precio_original" type="number" min="1" step="1" required value="<?= e($datos['precio_original']) ?>"<?= atributosError($errores, 'precio_original') ?>>
                 <?= errorCampo($errores, 'precio_original') ?>
-                <p class="field-hint">El descuento actual (<?= e(number_format((float) $producto['porcentaje_descuento'], 0, ',', '.')) ?> %) se conservará.</p>
             </div>
+        </div>
+        <div class="field">
+            <label for="porcentaje_descuento">Descuento (%)</label>
+            <input id="porcentaje_descuento" name="porcentaje_descuento" type="number" min="0" max="50" step="0.01" required value="<?= e($datos['porcentaje_descuento']) ?>"<?= atributosError($errores, 'porcentaje_descuento') ?>>
+            <?= errorCampo($errores, 'porcentaje_descuento') ?>
+            <p class="field-hint">Máximo 50 %. El precio final se recalcula al guardar.</p>
         </div>
         <?php if ($imagenActual): ?><div class="field"><label>Imagen actual</label><img class="seller-current-image" src="<?= e($imagenActual) ?>" alt="Imagen actual de <?= e($producto['nombre']) ?>"></div><?php endif; ?>
         <div class="field">

@@ -24,7 +24,7 @@ function obtenerProductos(PDO $pdo): array
         $agotado   = $fila['estado'] === 'agotado' || (int) $fila['cantidad_disponible'] === 0;
         $precio    = (int) round((float) $fila['precio']);
         $original  = (int) round((float) $fila['precio_original']);
-        $descuento = (int) round((float) $fila['porcentaje_descuento']);
+        $descuento = round((float) $fila['porcentaje_descuento'], 2);
 
         if ($agotado) {
             $disponibilidad = 'Agotado';

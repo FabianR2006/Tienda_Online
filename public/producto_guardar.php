@@ -23,6 +23,7 @@ $categoriaId = filter_var(campoPost('categoria_id'), FILTER_VALIDATE_INT, ['opti
 $descripcion = trim(campoPost('descripcion'));
 $tipo = campoPost('tipo_producto');
 $precioTexto = trim(campoPost('precio'));
+$descuentoTexto = trim(campoPost('porcentaje_descuento'));
 $existencias = filter_var(campoPost('cantidad_disponible'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 4294967295]]);
 $urlImagen = trim(campoPost('url_imagen'));
 $archivoImagen = isset($_FILES['imagen']) && is_array($_FILES['imagen']) ? $_FILES['imagen'] : null;
@@ -42,6 +43,9 @@ if (!in_array($tipo, ['periferico', 'licencia_digital'], true)) {
 }
 if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $precioTexto) || (float) $precioTexto <= 0) {
     $errores[] = 'Escribe un precio mayor que cero, con máximo dos decimales.';
+}
+if (!preg_match('/^\d{1,2}(?:\.\d{1,2})?$/D', $descuentoTexto) || (float) $descuentoTexto < 0 || (float) $descuentoTexto > 50) {
+    $errores[] = 'El descuento debe estar entre 0 % y 50 %.';
 }
 if ($existencias === false) {
     $errores[] = 'Las existencias deben ser un número entero igual o mayor que cero.';
@@ -82,7 +86,9 @@ try {
     $slugBase = trim((string) preg_replace('/[^a-z0-9]+/', '-', $nombreSlug), '-');
     $slug = substr($slugBase !== '' ? $slugBase : 'producto', 0, 180) . '-' . bin2hex(random_bytes(4));
     $estado = (int) $existencias > 0 ? 'activo' : 'agotado';
-    $precio = number_format((float) $precioTexto, 2, '.', '');
+    $precioOriginal = (float) $precioTexto;
+    $descuento = (float) $descuentoTexto;
+    $precio = number_format(round($precioOriginal * (1 - $descuento / 100), 2), 2, '.', '');
     $imagen = $archivoImagen !== null && (int) ($archivoImagen['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE
         ? ($imagenGuardada = guardarSubidaImagenProducto($archivoImagen))
         : ($urlImagen !== '' ? $urlImagen : null);
@@ -91,7 +97,7 @@ try {
         'INSERT INTO productos (vendedor_id, categoria_id, nombre, slug, descripcion, tipo_producto,
                                 precio, precio_original, porcentaje_descuento, cantidad_disponible, ruta_imagen, estado)
          VALUES (:vendedor, :categoria, :nombre, :slug, :descripcion, :tipo,
-                 :precio, :precio_original, 0, :existencias, :imagen, :estado)'
+                 :precio, :precio_original, :descuento, :existencias, :imagen, :estado)'
     );
     $insertar->execute([
         ':vendedor' => $usuario['id'],
@@ -101,7 +107,8 @@ try {
         ':descripcion' => $descripcion,
         ':tipo' => $tipo,
         ':precio' => $precio,
-        ':precio_original' => $precio,
+        ':precio_original' => number_format($precioOriginal, 2, '.', ''),
+        ':descuento' => number_format($descuento, 2, '.', ''),
         ':existencias' => $existencias,
         ':imagen' => $imagen !== '' ? $imagen : null,
         ':estado' => $estado,

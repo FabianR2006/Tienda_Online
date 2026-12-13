@@ -24,7 +24,8 @@ if (!array_key_exists($estadoFiltro, ESTADOS_PRODUCTO)) {
 try {
     // Solo se listan los productos de ESTE vendedor.
     $consulta = conectar()->prepare(
-        'SELECT p.id, p.nombre, p.precio, p.cantidad_disponible, p.estado, p.tipo_producto,
+        'SELECT p.id, p.nombre, p.precio, p.precio_original, p.porcentaje_descuento,
+                p.cantidad_disponible, p.estado, p.tipo_producto,
                 p.ruta_imagen, c.nombre AS categoria
          FROM productos p
          INNER JOIN categorias c ON c.id = p.categoria_id
@@ -142,7 +143,7 @@ abrirPaginaAuth('Panel de vendedor', true);
                         </select>
                     </div>
                     <div class="field">
-                        <label for="producto_precio">Precio (COP)</label>
+                        <label for="producto_precio">Precio base (COP)</label>
                         <input id="producto_precio" name="precio" type="number" min="1" step="1" placeholder="0" required>
                     </div>
                 </div>
@@ -151,6 +152,13 @@ abrirPaginaAuth('Panel de vendedor', true);
                         <label for="producto_existencias">Existencias</label>
                         <input id="producto_existencias" name="cantidad_disponible" type="number" min="0" step="1" placeholder="0" required>
                     </div>
+                    <div class="field">
+                        <label for="producto_descuento">Descuento (%)</label>
+                        <input id="producto_descuento" name="porcentaje_descuento" type="number" min="0" max="50" step="0.01" value="0" required>
+                        <p class="field-hint">Máximo 50 %. El precio final se calcula al guardar.</p>
+                    </div>
+                </div>
+                <div class="field-row">
                     <div class="field">
                         <label for="producto_imagen">Subir imagen <span class="optional">(opcional)</span></label>
                         <input id="producto_imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp">
@@ -203,7 +211,13 @@ abrirPaginaAuth('Panel de vendedor', true);
                             <td><span class="seller-product-name"><?php $imagenProducto = rutaImagenProductoSegura($p['ruta_imagen'] ?? null); ?><?php if ($imagenProducto): ?><img src="<?= e($imagenProducto) ?>" alt="" loading="lazy"><?php endif; ?><span><?= e($p['nombre']) ?></span></span></td>
                             <td><?= e($p['categoria']) ?></td>
                             <td><?= $p['tipo_producto'] === 'licencia_digital' ? 'Licencia digital' : 'Periférico' ?></td>
-                            <td>$<?= e(number_format((float) $p['precio'], 0, ',', '.')) ?></td>
+                            <td>
+                                <?php if ((float) $p['porcentaje_descuento'] > 0): ?>
+                                    <span class="seller-price"><del>$<?= e(number_format((float) $p['precio_original'], 0, ',', '.')) ?></del><strong>$<?= e(number_format((float) $p['precio'], 0, ',', '.')) ?></strong><small>-<?= e(number_format((float) $p['porcentaje_descuento'], 2, ',', '.')) ?> %</small></span>
+                                <?php else: ?>
+                                    $<?= e(number_format((float) $p['precio'], 0, ',', '.')) ?>
+                                <?php endif; ?>
+                            </td>
                             <td>
                                 <form class="seller-stock-form" method="post" action="producto_inventario.php">
                                     <?= campoCsrf() ?>

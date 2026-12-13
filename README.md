@@ -24,7 +24,7 @@ El proyecto ya tiene frontend y backend conectados a la base `pixel_loot`. Los p
 
 ### Pendiente o limitado
 
-- El panel permite registrar y editar productos, validar y guardar imágenes JPG, PNG o WEBP de hasta 5 MB, ajustar existencias y pausar o activar publicaciones; la eliminación de publicaciones sigue pendiente.
+- El panel permite registrar y editar productos, configurar descuentos de hasta 50 %, validar imágenes JPG, PNG o WEBP de hasta 5 MB, ajustar existencias y pausar o activar publicaciones; la eliminación de publicaciones sigue pendiente.
 - La tabla de licencias ficticias está creada, pero la compra todavía no asigna una licencia ni envía un correo automáticamente.
 - Existe una función para revertir puntos por reembolso, pero falta un flujo de reembolso que la invoque.
 - La interfaz sigue principalmente en español; la selección de idioma no equivale a una traducción completa al inglés y portugués.
