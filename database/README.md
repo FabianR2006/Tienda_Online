@@ -1,39 +1,44 @@
 # Base de datos de PixelLoot
 
-Esquema inicial para **MySQL/MariaDB de XAMPP**. `schema.sql` crea la base `pixel_loot`, las tablas con nombres en español y datos de demostración para el catálogo y los cinco premios de la ruleta.
-
-El modelo entidad-relación editable está en [`PixelLoot_ER.drawio`](PixelLoot_ER.drawio). Ábrelo en diagrams.net/draw.io con **File → Open From → Device**.
+La aplicación usa MySQL/MariaDB en XAMPP y la base `pixel_loot`. `schema.sql` crea las tablas principales y agrega productos y recompensas ficticias. `02_catalogo_presentacion.sql` añade los campos y datos visuales que usa el catálogo.
 
 ## Importar en XAMPP
 
-1. Inicia **MySQL** desde el panel de control de XAMPP.
-2. Abre `http://localhost/phpmyadmin`.`http://localhost/tienda%20gamificada/`
-3. Entra en **Importar**.
-4. Selecciona `database/schema.sql` y pulsa **Importar** al final del formulario.
-5. En el panel izquierdo selecciona `pixel_loot` y verifica las tablas, por ejemplo `usuarios`, `productos` y `recompensas`.
+1. Inicia **MySQL** desde el panel de XAMPP.
+2. Abre [phpMyAdmin](http://localhost/phpmyadmin/).
+3. Selecciona **Importar** y carga `database/schema.sql`.
+4. Vuelve a **Importar** y carga `database/02_catalogo_presentacion.sql`.
+5. Selecciona `pixel_loot` y verifica las tablas `usuarios`, `productos`, `pedidos` y `recompensas`.
 
-El script crea las tablas si todavía no existen e inserta los datos de catálogo y recompensas de demostración.
+Los scripts usan `CREATE TABLE IF NOT EXISTS` y no sirven como migraciones completas para una base antigua. Si ya tienes datos, haz una copia antes de reemplazar o reimportar el esquema.
 
-## Tablas
+## Tablas principales
 
-| Área | Tablas | Uso |
+| Área | Tablas | Para qué se usan |
 | --- | --- | --- |
-| Usuarios y vendedores | `usuarios`, `direcciones` | Cuentas, roles, idioma y direcciones de entrega. |
-| Catálogo | `categorias`, `productos` | Productos, vendedores propietarios y existencias disponibles. |
-| Ofertas | `promociones`, `productos_promociones` | Promociones asociadas a productos; el máximo de 50 % se valida por producto. |
-| Compras simuladas | `pedidos`, `detalle_pedido`, `pagos_simulados` | Pedidos, precios y cantidades de compra, y estado del pago ficticio. |
-| Puntos y ruleta | `movimientos_puntos`, `recompensas`, `giros_ruleta`, `canjes_recompensas` | Historial de puntos, premios, giros de 100 puntos y resultados. |
-| Licencias digitales | `codigos_licencia_digital` | Códigos ficticios y su estado de asignación o canje. |
+| Cuentas y direcciones | `usuarios`, `direcciones` | Clientes, vendedores, roles, idioma y datos de envío. |
+| Catálogo | `categorias`, `productos` | Productos, propietario vendedor, precios, estado y existencias. |
+| Promociones | `promociones`, `productos_promociones` | Ofertas aplicadas por producto, con el límite de descuento validado en la aplicación. |
+| Pedidos | `pedidos`, `detalle_pedido`, `pagos_simulados` | Cabecera, copia de precios/cantidades y resultado de pago ficticio. |
+| Puntos y ruleta | `movimientos_puntos`, `recompensas`, `giros_ruleta`, `canjes_recompensas` | Saldo e historial de puntos, sorteos y códigos de premios. |
+| Licencias | `codigos_licencia_digital` | Inventario previsto para códigos ficticios de licencias. |
 
-Los premios de demostración tienen probabilidades de 40 %, 25 %, 20 %, 10 % y 5 % (total: 100 %). El esquema no fija cuántos puntos se ganan por compra; esa regla debe acordarse con el cliente.
+## Datos de ejemplo
 
-## Conectar la aplicación (catálogo)
+`schema.sql` inserta productos y cinco recompensas de ruleta con probabilidades de 40 %, 25 %, 20 %, 10 % y 5 %. Los ejemplos no son productos ni ventas reales.
 
-1. Importa `schema.sql` (como arriba) y luego `02_catalogo_presentacion.sql` en la misma base `pixel_loot`. El segundo archivo agrega icono, color, etiqueta y calificación a los productos y deja las descripciones del prototipo.
-2. La conexión está en `config/db.php` con los valores por defecto de XAMPP (usuario `root`, sin contraseña). Si tu equipo usa otros datos, crea `config/db.local.php` con las constantes que cambien; ese archivo no se sube al repositorio.
-3. Abre `config/probar_conexion.php` en el navegador para comprobar la conexión.
-4. `index.php` carga los productos con `obtenerProductos()` de `includes/catalogo.php`. Si la base no responde, la tienda muestra un aviso en el catálogo.
+Para añadir puntos de prueba, `testing/puntos_demo.sql` suma 300 puntos por ejecución al cliente de ejemplo. Cambia el correo en el archivo si usas otra cuenta. No ejecutes ese script para usuarios reales.
 
-## Alcance actual
+El directorio `archive/` conserva scripts históricos que no hacen parte de la instalación. En particular, `archive/limpieza_tablas_ingles_NO_EJECUTAR.sql` elimina tablas antiguas con nombres en inglés; no lo ejecutes en la base actual.
 
-El catálogo y las cuentas de usuario (registro e inicio de sesión, tabla `usuarios`) ya usan la base de datos. Carrito, puntos, premios, favoritos e historial siguen guardándose en `localStorage`, y los pedidos y la ruleta todavía no están conectados. Los productos y códigos de ejemplo son ficticios.
+## Cómo se conecta la aplicación
+
+- La conexión se configura en `config/db.php` (XAMPP por defecto: `root`, sin contraseña).
+- Los ajustes propios se pueden guardar en `config/db.local.php`, que no se sube a Git.
+- El catálogo y el checkout leen productos, precios y existencias desde MySQL.
+- Los giros, puntos y canjes se guardan en tablas transaccionales.
+- Un pago simulado aprobado descuenta existencias; un pago rechazado no las cambia.
+- Un pedido de prueba se registra en `pedidos`, `detalle_pedido` y `pagos_simulados`.
+- El descuento de productos combinado con un cupón de ruleta tiene un tope de 50 % por producto.
+
+El modelo ER `.drawio` mencionado en versiones anteriores del documento no está incluido en esta carpeta actualmente.

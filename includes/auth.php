@@ -5,6 +5,15 @@ require_once __DIR__ . '/../config/db.php';
 // Tiempo máximo sin actividad antes de cerrar la sesión automáticamente (30 minutos).
 const INACTIVIDAD_MAX = 1800;
 
+// Dirección de un archivo de assets con un número de versión según su contenido
+// (por ejemplo assets/app.js?v=3f9a1c20b7). Si el archivo cambia, la dirección cambia y el
+// navegador descarga la copia nueva en lugar de usar una vieja guardada en caché.
+function recurso(string $ruta): string
+{
+    $archivo = __DIR__ . '/../public/' . $ruta;
+    return $ruta . (is_file($archivo) ? '?v=' . substr(md5_file($archivo), 0, 10) : '');
+}
+
 // Escapa texto antes de imprimirlo en HTML (protección contra XSS).
 function e(string $texto): string
 {

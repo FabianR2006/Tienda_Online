@@ -1,0 +1,56 @@
+.product-stock {
+  min-height: 13px;
+  margin: 6px 0 0;
+  color: #91dfb9;
+  font-size: 9px;
+}
+
+.product-stock--empty {
+  color: #f39aaa;
+}
+
+.product-image {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+}
+
+.detail-image {
+  width: min(82%, 300px);
+  height: min(82%, 300px);
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+}
+
+.detail-image[hidden] {
+  display: none;
+}
+
+.detail-visual > #detailIcon[hidden] {
+  display: none;
+}
+
+.detail-availability.is-sold-out {
+  color: #f39aaa;
+}
+
+.detail-availability.is-sold-out .live-dot {
+  background: #f0749c;
+  box-shadow: 0 0 8px #f0749c;
+}
+
+.cart-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.add-button:disabled,
+.detail-add:disabled,
+.qty-control button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}

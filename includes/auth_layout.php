@@ -23,7 +23,7 @@ function mostrarFlash(?array $flash): void
     echo '<div class="auth-alert ' . $clase . '" role="status">' . e($flash['mensaje']) . '</div>';
 }
 
-function abrirPaginaAuth(string $titulo, bool $ancha = false): void
+function abrirPaginaAuth(string $titulo, bool $ancha = false, array $scripts = []): void
 {
     ?>
 <!doctype html>
@@ -33,8 +33,11 @@ function abrirPaginaAuth(string $titulo, bool $ancha = false): void
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#10121b">
     <title><?= e($titulo) ?> — PixelLoot</title>
-    <link rel="stylesheet" href="assets/styles.css">
-    <link rel="stylesheet" href="assets/auth.css">
+    <link rel="stylesheet" href="<?= recurso('assets/styles.css') ?>">
+    <link rel="stylesheet" href="<?= recurso('assets/auth.css') ?>">
+<?php foreach ($scripts as $script): ?>
+    <script src="<?= e(recurso($script)) ?>" defer></script>
+<?php endforeach; ?>
 </head>
 <body class="auth-page">
 <header class="auth-top">

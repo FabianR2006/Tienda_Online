@@ -3,6 +3,7 @@
 // que ya usan assets/app.js y favorites.js (id, name, category, price, ...),
 // así el frontend no necesita cambios.
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/imagenes.php';
 
 // El filtro de la tienda usa "Licencias"; en la base la categoría se llama "Licencias digitales".
 const ALIAS_CATEGORIAS = ['Licencias digitales' => 'Licencias'];
@@ -49,6 +50,7 @@ function obtenerProductos(PDO $pdo): array
             'tag'          => $fila['etiqueta'] ?? ($descuento > 0 ? 'Oferta' : ($esDigital ? 'Digital' : 'Nuevo')),
             'description'  => $fila['descripcion'],
             'availability' => $disponibilidad,
+            'image'        => rutaImagenProductoSegura($fila['ruta_imagen'] ?? null),
         ];
     }
     return $productos;
