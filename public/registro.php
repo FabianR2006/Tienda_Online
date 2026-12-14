@@ -77,7 +77,7 @@ if (!$usuario && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-abrirPaginaAuth('Crear cuenta');
+abrirPaginaAuth('Crear cuenta', false, ['assets/auth.js']);
 if ($usuario) {
     panelSesionActiva($usuario);
 } else {
@@ -124,14 +124,20 @@ if ($usuario) {
 
         <div class="field">
             <label for="contrasena">Contraseña</label>
-            <input id="contrasena" name="contrasena" type="password" maxlength="72" autocomplete="new-password" required aria-describedby="ayuda-clave"<?= isset($errores['contrasena']) ? ' aria-invalid="true"' : '' ?>>
+            <div class="password-control">
+                <input id="contrasena" name="contrasena" type="password" maxlength="72" autocomplete="new-password" required aria-describedby="ayuda-clave"<?= isset($errores['contrasena']) ? ' aria-invalid="true"' : '' ?>>
+                <button class="password-toggle" type="button" data-password-toggle aria-controls="contrasena" aria-pressed="false">Mostrar</button>
+            </div>
             <p class="field-hint" id="ayuda-clave">Mínimo 8 caracteres, con letras y números.</p>
             <?= errorCampo($errores, 'contrasena') ?>
         </div>
 
         <div class="field">
             <label for="confirmar">Confirmar contraseña</label>
-            <input id="confirmar" name="confirmar" type="password" maxlength="72" autocomplete="new-password" required<?= atributosError($errores, 'confirmar') ?>>
+            <div class="password-control">
+                <input id="confirmar" name="confirmar" type="password" maxlength="72" autocomplete="new-password" required<?= atributosError($errores, 'confirmar') ?>>
+                <button class="password-toggle" type="button" data-password-toggle aria-controls="confirmar" aria-pressed="false">Mostrar</button>
+            </div>
             <?= errorCampo($errores, 'confirmar') ?>
         </div>
 

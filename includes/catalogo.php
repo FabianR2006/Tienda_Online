@@ -29,7 +29,7 @@ function obtenerProductos(PDO $pdo): array
         if ($agotado) {
             $disponibilidad = 'Agotado';
         } elseif ($esDigital) {
-            $disponibilidad = 'Entrega digital por correo';
+            $disponibilidad = 'Entrega digital inmediata en tu cuenta';
         } else {
             $disponibilidad = 'Disponible';
         }

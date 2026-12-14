@@ -5,6 +5,21 @@ require_once __DIR__ . '/../config/db.php';
 // Tiempo máximo sin actividad antes de cerrar la sesión automáticamente (30 minutos).
 const INACTIVIDAD_MAX = 1800;
 
+// Tipos de cuenta que pueden comprar. El vendedor compra con su misma cuenta, sin convertirla en
+// cliente: lo que compra y lo que vende se manejan por separado.
+const ROLES_COMPRADORES = ['cliente', 'vendedor'];
+
+function puedeComprar(?array $usuario): bool
+{
+    return $usuario !== null && in_array($usuario['rol'] ?? '', ROLES_COMPRADORES, true);
+}
+
+// Nombre de la sección donde cada cuenta ve lo que COMPRÓ.
+function etiquetaCompras(string $rol): string
+{
+    return $rol === 'vendedor' ? 'Mis compras' : 'Mis pedidos';
+}
+
 // Dirección de un archivo de assets con un número de versión según su contenido
 // (por ejemplo assets/app.js?v=3f9a1c20b7). Si el archivo cambia, la dirección cambia y el
 // navegador descarga la copia nueva en lugar de usar una vieja guardada en caché.

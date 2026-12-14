@@ -16,9 +16,9 @@ if ($productoId === false) {
 
 $pdo = conectar();
 $consulta = $pdo->prepare(
-    'SELECT p.id, p.categoria_id, p.nombre, p.descripcion, p.tipo_producto, p.precio,
+    "SELECT p.id, p.categoria_id, p.nombre, p.descripcion, p.tipo_producto, p.precio,
             p.precio_original, p.porcentaje_descuento, p.ruta_imagen, p.estado
-     FROM productos p WHERE p.id = :producto AND p.vendedor_id = :vendedor LIMIT 1'
+     FROM productos p WHERE p.id = :producto AND p.vendedor_id = :vendedor AND p.estado <> 'eliminado' LIMIT 1"
 );
 $consulta->execute([':producto' => $productoId, ':vendedor' => $usuario['id']]);
 $producto = $consulta->fetch();
@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $imagenGuardada = null;
         try {
             $pdo->beginTransaction();
-            $bloquear = $pdo->prepare('SELECT id FROM productos WHERE id = :producto AND vendedor_id = :vendedor FOR UPDATE');
+            $bloquear = $pdo->prepare("SELECT id FROM productos WHERE id = :producto AND vendedor_id = :vendedor AND estado <> 'eliminado' FOR UPDATE");
             $bloquear->execute([':producto' => $productoId, ':vendedor' => $usuario['id']]);
             if ($bloquear->fetchColumn() === false) {
                 throw new RuntimeException('El producto ya no está disponible en tu tienda.');

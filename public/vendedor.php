@@ -24,12 +24,12 @@ if (!array_key_exists($estadoFiltro, ESTADOS_PRODUCTO)) {
 try {
     // Solo se listan los productos de ESTE vendedor.
     $consulta = conectar()->prepare(
-        'SELECT p.id, p.nombre, p.precio, p.precio_original, p.porcentaje_descuento,
+        "SELECT p.id, p.nombre, p.precio, p.precio_original, p.porcentaje_descuento,
                 p.cantidad_disponible, p.estado, p.tipo_producto,
                 p.ruta_imagen, c.nombre AS categoria
          FROM productos p
          INNER JOIN categorias c ON c.id = p.categoria_id
-         WHERE p.vendedor_id = :id ORDER BY p.creado_en DESC'
+         WHERE p.vendedor_id = :id AND p.estado <> 'eliminado' ORDER BY p.creado_en DESC"
     );
     $consulta->execute([':id' => $usuario['id']]);
     $todosProductos = $consulta->fetchAll();
@@ -54,34 +54,53 @@ try {
     $errorCategorias = true;
 }
 
-// Pedidos pagados que incluyen productos de ESTE vendedor y aún no se entregan.
-// Al marcarlos como entregados (o canjeados, si son solo licencias) se acreditan los puntos al cliente.
-$pedidosPendientes = [];
+// Ventas pagadas de ESTE vendedor, con detalle por producto y estado individual.
+// Las compras que hace este mismo vendedor aparecen en mis_pedidos.php.
+$pedidosVentas = [];
 $errorPedidos = false;
 try {
     $consulta = conectar()->prepare(
         "SELECT p.id, p.estado_pedido, p.total, p.creado_en,
-                MAX(d.tipo_producto_copia = 'periferico') AS hay_fisicos
+                d.id AS detalle_id, d.nombre_producto_copia, d.tipo_producto_copia,
+                d.cantidad, d.estado_entrega, d.procesado_en
          FROM pedidos p
          INNER JOIN detalle_pedido d ON d.pedido_id = p.id
          WHERE d.vendedor_id = :id
+           AND p.usuario_id <> :comprador
            AND p.estado_pago = 'aprobado'
-           AND p.estado_pedido IN ('pagado', 'preparando', 'enviado')
-         GROUP BY p.id, p.estado_pedido, p.total, p.creado_en
-         ORDER BY p.creado_en ASC"
+           AND p.estado_pedido NOT IN ('cancelado', 'reembolsado')
+         ORDER BY p.creado_en DESC, p.id DESC, d.id ASC"
     );
-    $consulta->execute([':id' => $usuario['id']]);
-    $pedidosPendientes = $consulta->fetchAll();
+    $consulta->execute([':id' => $usuario['id'], ':comprador' => $usuario['id']]);
+    foreach ($consulta->fetchAll() as $filaVenta) {
+        $pedidoId = (int) $filaVenta['id'];
+        if (!isset($pedidosVentas[$pedidoId])) {
+            $pedidosVentas[$pedidoId] = [
+                'id' => $pedidoId,
+                'estado_pedido' => $filaVenta['estado_pedido'],
+                'total' => $filaVenta['total'],
+                'creado_en' => $filaVenta['creado_en'],
+                'lineas' => [],
+            ];
+        }
+        $pedidosVentas[$pedidoId]['lineas'][] = [
+            'nombre' => $filaVenta['nombre_producto_copia'],
+            'tipo' => $filaVenta['tipo_producto_copia'],
+            'cantidad' => (int) $filaVenta['cantidad'],
+            'estado_entrega' => $filaVenta['estado_entrega'],
+            'procesado_en' => $filaVenta['procesado_en'],
+        ];
+    }
 } catch (PDOException $ex) {
     error_log('PixelLoot vendedor pedidos: ' . $ex->getMessage());
-    $errorPedidos = true;
+    $errorPedidos = str_contains($ex->getMessage(), 'estado_entrega') ? 'migracion' : 'general';
 }
 
-abrirPaginaAuth('Panel de vendedor', true);
+abrirPaginaAuth('Panel de vendedor', true, ['assets/auth.js']);
 ?>
     <div class="eyebrow">ZONA DE VENDEDORES</div>
     <h1>Panel de <span>vendedor</span></h1>
-    <p class="auth-lead">Hola, <b><?= e($usuario['nombres']) ?></b>. Aquí verás los productos que publiques en la tienda.</p>
+    <p class="auth-lead">Hola, <b><?= e($usuario['nombres']) ?></b>. Aquí gestionas tus productos y las ventas por entregar. Lo que tú compras está en <a href="mis_pedidos.php">Mis compras</a>.</p>
     <?php mostrarFlash(tomarFlash()); ?>
 
     <section class="seller-summary" aria-label="Resumen de actividad">
@@ -99,7 +118,7 @@ abrirPaginaAuth('Panel de vendedor', true);
         </article>
         <article class="seller-summary-card">
             <span class="seller-summary-icon" aria-hidden="true">◷</span>
-            <div><span class="seller-summary-label">Pedidos pendientes</span><strong><?= $errorPedidos ? '—' : count($pedidosPendientes) ?></strong></div>
+            <div><span class="seller-summary-label">Ventas pendientes</span><strong><?= $errorPedidos ? '—' : count(array_filter($pedidosVentas, static fn (array $p): bool => count(array_filter($p['lineas'], static fn (array $linea): bool => $linea['estado_entrega'] === 'pendiente')) > 0)) ?></strong></div>
         </article>
     </section>
 
@@ -237,6 +256,11 @@ abrirPaginaAuth('Panel de vendedor', true);
                                         <input type="hidden" name="accion" value="<?= $activar ? 'activar' : 'pausar' ?>">
                                         <button type="submit" class="table-action<?= $activar ? ' table-action--activate' : '' ?>"><?= $activar ? 'Activar' : 'Pausar' ?></button>
                                     </form>
+                                    <form method="post" action="producto_eliminar.php" data-confirm="¿Eliminar la publicación de <?= e($p['nombre']) ?>? Ya no aparecerá en la tienda. Se conservará el historial de pedidos.">
+                                        <?= campoCsrf() ?>
+                                        <input type="hidden" name="producto_id" value="<?= (int) $p['id'] ?>">
+                                        <button type="submit" class="table-action table-action--delete">Eliminar</button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>
@@ -248,29 +272,46 @@ abrirPaginaAuth('Panel de vendedor', true);
         <?php endif; ?>
     </section>
 
-    <section class="account-section">
-        <h2>Pedidos por entregar</h2>
+    <section class="account-section" id="ventas">
+        <h2>Mis ventas</h2>
+        <p class="field-hint">Productos vendidos por ti y su estado de entrega. Cada vendedor solo ve las líneas de sus productos. Tus compras aparecen en <a href="mis_pedidos.php">Mis compras</a>.</p>
         <?php if ($errorPedidos): ?>
-            <div class="auth-alert" role="alert">No pudimos cargar tus pedidos en este momento.</div>
-        <?php elseif (!$pedidosPendientes): ?>
-            <div class="empty-state">No tienes pedidos pendientes de entrega.</div>
+            <div class="auth-alert" role="alert"><?= $errorPedidos === 'migracion' ? 'La base de datos está desactualizada para las entregas por vendedor. En phpMyAdmin ejecuta una sola vez database/03_entregas_por_vendedor.sql.' : 'No pudimos cargar tus pedidos en este momento. Revisa la conexión con MySQL.' ?></div>
+        <?php elseif (!$pedidosVentas): ?>
+            <div class="empty-state">Todavía no tienes ventas registradas.</div>
         <?php else: ?>
             <div class="account-table-wrap">
                 <table class="account-table">
-                    <thead><tr><th>Pedido</th><th>Fecha</th><th>Estado</th><th>Total</th><th>Acción</th></tr></thead>
+            <thead><tr><th>Pedido</th><th>Fecha</th><th>Tus productos vendidos</th><th>Estado</th><th>Acción</th></tr></thead>
                     <tbody>
-                    <?php foreach ($pedidosPendientes as $p): ?>
+                    <?php foreach ($pedidosVentas as $p): ?>
+                        <?php
+                        $lineasPendientes = array_values(array_filter($p['lineas'], static fn (array $linea): bool => $linea['estado_entrega'] === 'pendiente'));
+                        $hayFisicosPendientes = count(array_filter($lineasPendientes, static fn (array $linea): bool => $linea['tipo'] === 'periferico')) > 0;
+                        ?>
                         <tr>
                             <td>#<?= (int) $p['id'] ?></td>
                             <td><?= e(date('d/m/Y', strtotime($p['creado_en']))) ?></td>
-                            <td><?= e(ESTADOS_PEDIDO[$p['estado_pedido']] ?? $p['estado_pedido']) ?></td>
-                            <td>$<?= e(number_format((float) $p['total'], 0, ',', '.')) ?></td>
+                            <td class="wrap"><ul class="seller-sale-lines">
+                                <?php foreach ($p['lineas'] as $linea): ?>
+                                    <li><b><?= e($linea['nombre']) ?></b> × <?= (int) $linea['cantidad'] ?></li>
+                                <?php endforeach; ?>
+                            </ul></td>
+                            <td><ul class="seller-sale-lines">
+                                <?php foreach ($p['lineas'] as $linea): ?>
+                                    <li><span class="seller-product-status seller-product-status--<?= e($linea['estado_entrega']) ?>"><?= $linea['estado_entrega'] === 'entregado' ? 'Entregado' : ($linea['estado_entrega'] === 'canjeado' ? 'Canjeado' : 'Pendiente') ?></span></li>
+                                <?php endforeach; ?>
+                            </ul></td>
                             <td>
-                                <form method="post" action="entrega.php">
-                                    <?= campoCsrf() ?>
-                                    <input type="hidden" name="pedido_id" value="<?= (int) $p['id'] ?>">
-                                    <button type="submit" class="table-action"><?= (int) $p['hay_fisicos'] === 1 ? 'Marcar como entregado' : 'Marcar como canjeado' ?></button>
-                                </form>
+                                <?php if ($lineasPendientes): ?>
+                                    <form method="post" action="entrega.php">
+                                        <?= campoCsrf() ?>
+                                        <input type="hidden" name="pedido_id" value="<?= (int) $p['id'] ?>">
+                                        <button type="submit" class="table-action"><?= $hayFisicosPendientes ? 'Confirmar mis entregas' : 'Confirmar mis canjes' ?></button>
+                                    </form>
+                                <?php else: ?>
+                                    <span class="field-hint">Sin acciones pendientes</span>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

@@ -8,11 +8,6 @@
   const boton = raiz.querySelector('#spinButton');
   const saldoEl = raiz.querySelector('#pointsBalance');
   const resultado = raiz.querySelector('#spinResult');
-  const tablaPremios = document.querySelector('#prizesBody');
-  const sinPremios = document.querySelector('#prizesEmpty');
-  const tablaHistorial = document.querySelector('#historyBody');
-  const envoltorioHistorial = document.querySelector('#historyWrap');
-  const sinHistorial = document.querySelector('#historyEmpty');
   const resetButton = document.querySelector('#rouletteResetPoints');
   const couponForm = document.querySelector('#rouletteCouponForm');
   const couponInput = document.querySelector('#rouletteCouponCode');
@@ -199,8 +194,12 @@
     couponForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       const codigo = couponInput?.value.trim() || '';
+      couponMessage?.classList.remove('coupon-status--success', 'coupon-status--error');
       if (!codigo) {
-        if (couponMessage) couponMessage.textContent = 'Escribe el código que ganaste en la ruleta.';
+        if (couponMessage) {
+          couponMessage.textContent = 'Escribe el código que ganaste en la ruleta.';
+          couponMessage.classList.add('coupon-status--error');
+        }
         return;
       }
       const submit = couponForm.querySelector('button[type="submit"]');
@@ -213,17 +212,44 @@
         });
         const datos = await response.json();
         if (!response.ok || !datos.ok) throw new Error(datos.error || 'No se pudo validar el código.');
-        if (couponMessage) couponMessage.textContent = `${datos.message} Premio: ${datos.name} (${datos.discount} %).`;
+        if (datos.type === 'periferico') {
+          const tarjeta = [...(codesList?.querySelectorAll('[data-claim-code]') || [])]
+            .find(item => item.dataset.claimCode === codigo);
+          tarjeta?.remove();
+          if (codesList && !codesList.querySelector('[data-claim-code]')) {
+            const vacio = document.createElement('p');
+            vacio.id = 'rouletteCodesEmpty';
+            vacio.className = 'empty-state';
+            vacio.textContent = 'No tienes códigos pendientes por ahora.';
+            codesList.append(vacio);
+          }
+          actualizarContadorCodigos();
+          if (couponMessage) {
+            couponMessage.textContent = datos.message;
+            couponMessage.classList.add('coupon-status--success');
+          }
+          if (couponInput) couponInput.value = '';
+          return;
+        }
+        const cupon = {code: datos.code || codigo, name: datos.name, type: datos.type, discount: Number(datos.discount)};
+        window.dispatchEvent(new CustomEvent('pixelLoot:coupon-updated', {detail: cupon}));
+        if (couponMessage) {
+          couponMessage.textContent = datos.type === 'envio_gratis'
+            ? `${datos.message} Cupón: ${datos.name}.`
+            : `${datos.message} Cupón: ${datos.name} (${Number(datos.discount).toLocaleString('es-CO')} %).`;
+          couponMessage.classList.add('coupon-status--success');
+        }
         if (couponInput) couponInput.value = '';
       } catch (error) {
-        if (couponMessage) couponMessage.textContent = error.message || 'No se pudo validar el código.';
+        if (couponMessage) {
+          couponMessage.textContent = error.message || 'No se pudo validar el código.';
+          couponMessage.classList.add('coupon-status--error');
+        }
       } finally {
         if (submit) submit.disabled = false;
       }
     });
   }
-
-  const ESTADOS = { disponible: 'Disponible', canjeado: 'Canjeado', vencido: 'Vencido' };
 
   // Texto del resultado según el tipo de premio.
   function textoPremio(datos) {
@@ -235,42 +261,6 @@
       return '¡Te salió: ' + premio.nombre + '! Tu código es ' + canje.codigo + (canje.vence ? ' (vence el ' + canje.vence + ').' : '.');
     }
     return '¡Te salió: ' + premio.nombre + '!';
-  }
-
-  // Agrega el premio recién ganado a la tabla "Mis premios" sin recargar la página.
-  function agregarFila(datos) {
-    if (!tablaPremios) return;
-    const { premio, canje } = datos;
-    const fila = document.createElement('tr');
-    [premio.nombre, canje.fecha, canje.codigo || '—', ESTADOS[canje.estado] || canje.estado, canje.vence || '—']
-      .forEach((texto, i) => {
-        const celda = document.createElement('td');
-        if (i === 2) celda.className = 'prize-code';
-        celda.textContent = texto;
-        fila.appendChild(celda);
-      });
-    tablaPremios.insertBefore(fila, tablaPremios.firstChild);
-    if (sinPremios) sinPremios.hidden = true;
-  }
-
-  // Agrega los movimientos de puntos del giro (el costo y, si hubo, el premio) al historial.
-  function agregarMovimientos(datos) {
-    if (!tablaHistorial || !Array.isArray(datos.movimientos)) return;
-    // La lista llega con el más reciente primero; se inserta en orden inverso para respetarlo.
-    [...datos.movimientos].reverse().forEach((mov) => {
-      const fila = document.createElement('tr');
-      const tipo = mov.cambio < 0 ? 'Giro de ruleta' : 'Premio';
-      const signo = mov.cambio > 0 ? '+' : '−';
-      [datos.canje.fecha, tipo, mov.detalle, signo + formato(Math.abs(mov.cambio))].forEach((texto, i) => {
-        const celda = document.createElement('td');
-        if (i === 3) celda.className = 'points-change ' + (mov.cambio > 0 ? 'is-plus' : 'is-minus');
-        celda.textContent = texto;
-        fila.appendChild(celda);
-      });
-      tablaHistorial.insertBefore(fila, tablaHistorial.firstChild);
-    });
-    if (envoltorioHistorial) envoltorioHistorial.hidden = false;
-    if (sinHistorial) sinHistorial.hidden = true;
   }
 
   // Calcula cuánto debe quedar girada la rueda para que el premio `indice` quede bajo la flecha
@@ -322,9 +312,7 @@
       girando = false;
       actualizar();
       mostrar(textoPremio(datos), 'is-win');
-      agregarFila(datos);
       agregarCodigoDisponible(datos);
-      agregarMovimientos(datos);
     }, DURACION + 100);
   }
 

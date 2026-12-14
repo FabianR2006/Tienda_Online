@@ -34,6 +34,12 @@ try {
         header('Location: vendedor.php#mis-productos');
         exit;
     }
+    if ($estadoActual === 'eliminado') {
+        $pdo->rollBack();
+        flash('aviso', 'No se pueden cambiar las existencias de una publicación eliminada.');
+        header('Location: vendedor.php#mis-productos');
+        exit;
+    }
 
     // Los productos pausados o en borrador mantienen su estado. Activos y agotados
     // se sincronizan con la cantidad para evitar mostrar disponibilidad incorrecta.

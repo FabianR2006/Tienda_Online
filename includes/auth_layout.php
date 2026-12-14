@@ -23,8 +23,41 @@ function mostrarFlash(?array $flash): void
     echo '<div class="auth-alert ' . $clase . '" role="status">' . e($flash['mensaje']) . '</div>';
 }
 
+// Enlaces de la cuenta que se muestran arriba en las páginas de cuenta: la tienda y las compras
+// para todos, y el panel de ventas solo para el vendedor.
+function navegacionCuenta(array $usuario): void
+{
+    $paginas = [
+        'checkout.php' => 'carrito', 'mis_pedidos.php' => 'compras', 'pedido.php' => 'compras',
+        'mis_licencias.php' => 'licencias',
+        'vendedor.php' => 'panel', 'producto_editar.php' => 'panel', 'perfil.php' => 'perfil',
+    ];
+    $actual = $paginas[basename($_SERVER['SCRIPT_NAME'] ?? '')] ?? '';
+
+    $enlaces = [
+        'catalogo' => ['index.php#catalogo', 'Catálogo'],
+        'carrito'  => ['checkout.php', 'Carrito'],
+        'compras'  => ['mis_pedidos.php', etiquetaCompras($usuario['rol'])],
+        'licencias' => ['mis_licencias.php', 'Mis licencias'],
+    ];
+    if ($usuario['rol'] === 'vendedor') {
+        $enlaces['panel'] = ['vendedor.php', 'Panel de vendedor'];
+    }
+    $enlaces['perfil'] = ['perfil.php', 'Mi perfil'];
+
+    echo '<nav class="account-nav" aria-label="Mi cuenta">';
+    foreach ($enlaces as $clave => [$url, $texto]) {
+        if ($clave === 'panel') {
+            echo '<span class="account-nav-sep" aria-hidden="true"></span>';
+        }
+        echo '<a href="' . e($url) . '"' . ($clave === $actual ? ' class="activo" aria-current="page"' : '') . '>' . e($texto) . '</a>';
+    }
+    echo '</nav>';
+}
+
 function abrirPaginaAuth(string $titulo, bool $ancha = false, array $scripts = []): void
 {
+    $cuenta = usuarioActual();
     ?>
 <!doctype html>
 <html lang="es">
@@ -35,6 +68,7 @@ function abrirPaginaAuth(string $titulo, bool $ancha = false, array $scripts = [
     <title><?= e($titulo) ?> — PixelLoot</title>
     <link rel="stylesheet" href="<?= recurso('assets/styles.css') ?>">
     <link rel="stylesheet" href="<?= recurso('assets/auth.css') ?>">
+    <link rel="stylesheet" href="<?= recurso('assets/readability.css') ?>">
 <?php foreach ($scripts as $script): ?>
     <script src="<?= e(recurso($script)) ?>" defer></script>
 <?php endforeach; ?>
@@ -42,7 +76,7 @@ function abrirPaginaAuth(string $titulo, bool $ancha = false, array $scripts = [
 <body class="auth-page">
 <header class="auth-top">
     <a class="brand" href="index.php" aria-label="PixelLoot inicio"><span class="brand-mark">P</span><span>pixel<span class="brand-accent">loot</span><small>LEVEL UP YOUR GEAR</small></span></a>
-    <a class="auth-back" href="index.php">← Volver a la tienda</a>
+    <?php if ($cuenta): navegacionCuenta($cuenta); else: ?><a class="auth-back" href="index.php">← Volver a la tienda</a><?php endif; ?>
 </header>
 <main class="auth-main">
 <section class="auth-card<?= $ancha ? ' auth-card--wide' : '' ?>">

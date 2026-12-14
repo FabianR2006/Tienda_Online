@@ -47,42 +47,47 @@ function historialPuntos(PDO $pdo, int $usuarioId, int $limite = 20): array
     return $consulta->fetchAll();
 }
 
-// Acredita los puntos de un pedido. Devuelve los puntos acreditados (0 si no corresponde).
-//
-// Es seguro llamarla más de una vez: bloquea la fila del pedido y, si ya existe un movimiento
-// de tipo "compra" para ese pedido, no hace nada. Si ya hay una transacción abierta, se une a
-// ella (así el cambio de estado del pedido y los puntos se guardan juntos o no se guarda nada).
-function acreditarPuntosPedido(PDO $pdo, int $pedidoId): int
+// Acredita los puntos de una línea de pedido entregada/canjeada. Cada línea se registra una vez,
+// incluso si el endpoint recibe una repetición. El monto no incluye el costo de envío.
+function acreditarPuntosDetalle(PDO $pdo, int $detalleId): int
 {
     $propia = !$pdo->inTransaction();
     if ($propia) {
         $pdo->beginTransaction();
     }
     try {
-        $consulta = $pdo->prepare('SELECT usuario_id, estado_pedido, estado_pago, total FROM pedidos WHERE id = :id FOR UPDATE');
-        $consulta->execute([':id' => $pedidoId]);
-        $pedido = $consulta->fetch();
+        $consulta = $pdo->prepare(
+            'SELECT d.id, d.pedido_id, d.total_linea, d.estado_entrega,
+                    p.usuario_id, p.estado_pago
+             FROM detalle_pedido d
+             INNER JOIN pedidos p ON p.id = d.pedido_id
+             WHERE d.id = :id
+             FOR UPDATE'
+        );
+        $consulta->execute([':id' => $detalleId]);
+        $detalle = $consulta->fetch();
 
         $puntos = 0;
-        if ($pedido
-            && $pedido['estado_pago'] === 'aprobado'
-            && in_array($pedido['estado_pedido'], ESTADOS_QUE_ACREDITAN, true)
+        if ($detalle
+            && $detalle['estado_pago'] === 'aprobado'
+            && in_array($detalle['estado_entrega'], ESTADOS_QUE_ACREDITAN, true)
         ) {
-            $yaAcreditado = $pdo->prepare("SELECT COUNT(*) FROM movimientos_puntos WHERE pedido_id = :id AND tipo_movimiento = 'compra'");
-            $yaAcreditado->execute([':id' => $pedidoId]);
+            $yaAcreditado = $pdo->prepare("SELECT COUNT(*) FROM movimientos_puntos WHERE detalle_pedido_id = :id AND tipo_movimiento = 'compra'");
+            $yaAcreditado->execute([':id' => $detalleId]);
 
             if ((int) $yaAcreditado->fetchColumn() === 0) {
-                $puntos = calcularPuntos((float) $pedido['total']);
+                $puntos = calcularPuntos((float) $detalle['total_linea']);
                 // La base no admite movimientos de 0 puntos (chk_movimientos_puntos_no_cero).
                 if ($puntos > 0) {
                     $pdo->prepare(
-                        "INSERT INTO movimientos_puntos (usuario_id, pedido_id, tipo_movimiento, cambio_puntos, descripcion)
-                         VALUES (:u, :p, 'compra', :puntos, :descripcion)"
+                        "INSERT INTO movimientos_puntos (usuario_id, pedido_id, detalle_pedido_id, tipo_movimiento, cambio_puntos, descripcion)
+                         VALUES (:u, :p, :detalle, 'compra', :puntos, :descripcion)"
                     )->execute([
-                        ':u'           => (int) $pedido['usuario_id'],
-                        ':p'           => $pedidoId,
+                        ':u'           => (int) $detalle['usuario_id'],
+                        ':p'           => (int) $detalle['pedido_id'],
+                        ':detalle'     => $detalleId,
                         ':puntos'      => $puntos,
-                        ':descripcion' => 'Puntos por la compra #' . $pedidoId,
+                        ':descripcion' => 'Puntos por artículo del pedido #' . $detalle['pedido_id'],
                     ]);
                 }
             } else {
@@ -100,6 +105,22 @@ function acreditarPuntosPedido(PDO $pdo, int $pedidoId): int
         }
         throw $error;
     }
+}
+
+// Compatibilidad: acredita las líneas entregadas de un pedido y suma los puntos concedidos.
+function acreditarPuntosPedido(PDO $pdo, int $pedidoId): int
+{
+    $consulta = $pdo->prepare(
+        "SELECT id FROM detalle_pedido
+         WHERE pedido_id = :pedido AND estado_entrega IN ('entregado', 'canjeado')
+         ORDER BY id"
+    );
+    $consulta->execute([':pedido' => $pedidoId]);
+    $total = 0;
+    foreach ($consulta->fetchAll(PDO::FETCH_COLUMN) as $detalleId) {
+        $total += acreditarPuntosDetalle($pdo, (int) $detalleId);
+    }
+    return $total;
 }
 
 // Revierte los puntos que dio un pedido (para cuando se reembolse). Devuelve los puntos

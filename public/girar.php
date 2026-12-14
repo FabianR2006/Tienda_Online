@@ -1,6 +1,6 @@
 <?php
 // Endpoint de la ruleta: recibe un POST (con token CSRF) y responde en JSON.
-// Solo cuentas de cliente activas pueden girar; el costo y el premio se deciden aquí, nunca en el navegador.
+// Solo pueden girar cuentas activas que compran (cliente o vendedor); el costo y el premio se deciden aquí, nunca en el navegador.
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/ruleta.php';
 
@@ -34,8 +34,8 @@ try {
     $cuenta = $pdo->prepare('SELECT rol, activo FROM usuarios WHERE id = :id LIMIT 1');
     $cuenta->execute([':id' => $sesion['id']]);
     $fila = $cuenta->fetch();
-    if (!$fila || (int) $fila['activo'] !== 1 || $fila['rol'] !== 'cliente') {
-        responderJson(403, ['ok' => false, 'error' => 'Solo las cuentas de cliente pueden girar la ruleta.']);
+    if (!$fila || (int) $fila['activo'] !== 1 || !in_array($fila['rol'], ROLES_COMPRADORES, true)) {
+        responderJson(403, ['ok' => false, 'error' => 'Tu tipo de cuenta no puede girar la ruleta.']);
     }
 
     $giro = girarRuleta($pdo, (int) $sesion['id']);

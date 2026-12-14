@@ -8,6 +8,20 @@
 .account-button .avatar{font-size:12px}
 .user-dropdown{position:absolute;right:0;top:calc(100% + 12px);min-width:230px;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px #0009;z-index:20}
 .user-dropdown[hidden]{display:none}
+.notification-menu{position:relative;z-index:25}
+.notification-bell{position:relative;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:9px;background:#191c28;font-size:18px}
+.notification-bell:hover,.notification-bell:focus-visible{border-color:#ad91ff;outline:0}
+.notification-count{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border:2px solid #11131c;border-radius:20px;background:#eb557b;color:#fff;font-size:10px;font-weight:800}
+.notification-panel{position:absolute;top:calc(100% + 12px);right:0;width:min(350px,calc(100vw - 24px));max-height:min(70vh,520px);overflow:auto;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);box-shadow:0 18px 40px #0009}
+.notification-panel[hidden]{display:none}
+.notification-panel h2{margin:0 0 12px;font:700 16px 'Space Grotesk',sans-serif}
+.notification-list{display:grid;gap:9px;margin:0;padding:0;list-style:none}
+.notification-item{display:grid;gap:6px;padding:12px;border:1px solid #9b7bff40;border-radius:9px;background:#171923}
+.notification-item strong{font-size:12px;color:#d9caff}
+.notification-item span,.notification-empty{font-size:11px;line-height:1.5;color:var(--muted)}
+.notification-item code{color:var(--green);font-size:12px;overflow-wrap:anywhere}
+.notification-all{display:block;margin-top:12px;padding-top:11px;border-top:1px solid var(--line);color:#c9b6ff;font-size:11px;font-weight:700}
+.notification-all:hover{text-decoration:underline}
 .user-info{display:flex;flex-direction:column;gap:4px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line);word-break:break-word}
 .user-info span{font-size:10px;color:var(--muted)}
 .role-badge{align-self:flex-start;margin-top:4px;padding:3px 8px;border-radius:20px;background:#2c2543;color:#cdbcff;font-size:9px;font-style:normal;font-weight:700;letter-spacing:.4px}
@@ -32,6 +46,11 @@
 .field input{width:100%;box-sizing:border-box;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#141621;color:var(--text);font:inherit;font-size:13px;transition:.2s}
 .field input:focus{outline:0;border-color:var(--purple);box-shadow:0 0 0 3px #9b7bff2e}
 .field input[aria-invalid="true"]{border-color:#f0749c}
+.password-control{position:relative}
+.password-control input{padding-right:82px}
+.password-toggle{position:absolute;top:50%;right:8px;transform:translateY(-50%);padding:5px 8px;border:0;border-radius:5px;background:#282236;color:#d9caff;font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.password-toggle:hover{color:#fff;background:#382d52}
+.password-toggle:focus-visible{outline:2px solid #ad91ff;outline-offset:2px}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .field-hint{margin:6px 0 0;font-size:10px;color:var(--muted)}
 .field-error{margin:6px 0 0;font-size:10px;color:#ff9fbd}
@@ -139,16 +158,21 @@
 .seller-product-status--agotado{background:#3a1c2a;color:#ffd6e3}
 .seller-product-status--borrador{background:#302b1c;color:#f2d99d}
 .seller-product-status--inactivo{background:#282b38;color:#b2b3bf}
+.seller-product-status--pendiente{background:#302b1c;color:#f2d99d}
+.seller-product-status--entregado,.seller-product-status--canjeado{background:#183328;color:#cdfbe6}
+.seller-sale-lines{display:grid;gap:.5rem;margin:0;padding:0;list-style:none}
 .seller-product-edit{display:inline-block;padding:6px 10px;border:1px solid #8c70da66;border-radius:7px;background:#282236;color:#d9caff;font-size:10px;font-weight:700;text-decoration:none}
 .seller-product-edit:hover{border-color:#ad91ff;color:#fff}
 .seller-stock-form{display:flex;align-items:center;gap:6px;min-width:190px;margin:0}
 .seller-stock-form input{width:78px;height:32px;box-sizing:border-box;padding:0 7px;border:1px solid var(--line);border-radius:6px;background:#141621;color:var(--text);font:inherit;font-size:11px}
 .seller-stock-form input:focus{outline:0;border-color:var(--purple);box-shadow:0 0 0 2px #9b7bff2e}
 .seller-stock-form .table-action{padding:7px 8px}
-.seller-row-actions{display:flex;align-items:center;gap:7px;min-width:140px}
+.seller-row-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:150px}
 .seller-row-actions form{margin:0}
 .table-action--activate{border-color:#85e0bd66;color:#cdfbe6}
 .table-action--activate:hover{border-color:#85e0bd;color:#fff}
+.table-action--delete{border-color:#f0749c66;color:#ffd6e3}
+.table-action--delete:hover{border-color:#f0749c;color:#fff;background:#3a1c2a}
 @media(max-width:480px){.seller-product-filters{align-items:stretch;flex-wrap:wrap}.seller-product-filters .seller-search-field{flex-basis:100%}.seller-product-filters .seller-state-field{flex:1 1 150px}.seller-product-filters .secondary-button{align-self:flex-end}}
 @media(max-width:680px){.seller-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.seller-summary{gap:8px}.seller-summary-card{gap:9px;padding:11px}.seller-summary-icon{flex-basis:32px;height:32px}.seller-summary-label{font-size:9px}.seller-summary-card strong{font-size:18px}.seller-section-heading{align-items:flex-start}}
@@ -201,3 +225,11 @@
 .roulette-code-use{border-color:#9b7bff66;color:#d7c8ff}
 .roulette-coupon-form button:disabled,.roulette-demo-reset:disabled{opacity:.55;cursor:wait}
 .account-table td.points-change{font-weight:700;white-space:nowrap}.account-table td.points-change.is-plus{color:var(--green)}.account-table td.points-change.is-minus{color:#ffd6e3}
+
+/* Navegación de la cuenta (cabecera de las páginas de cuenta): tienda, compras y, para el vendedor, su panel */
+.auth-top{height:auto;min-height:74px;flex-wrap:wrap;gap:6px 28px;padding-top:8px;padding-bottom:8px}
+.account-nav{display:flex;flex-wrap:wrap;align-items:center;gap:2px 20px;font-size:11px}
+.account-nav a{padding:8px 0;color:#b2b3bf;text-decoration:none;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
+.account-nav a:hover{color:#e1d6ff}
+.account-nav a.activo{color:#fff;border-bottom-color:var(--purple)}
+.account-nav-sep{width:1px;height:14px;background:var(--line)}

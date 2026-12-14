@@ -10,13 +10,16 @@ El proyecto ya tiene frontend y backend conectados a la base `pixel_loot`. Los p
 
 - Registro, inicio y cierre de sesión para clientes y vendedores.
 - Perfil de usuario y control de acceso por rol.
+- Un vendedor también compra con su misma cuenta, sin cambiar su tipo de cuenta: usa el mismo carrito y checkout que un cliente, ve sus compras en «Mis compras» (separadas de las «Ventas por entregar» de su panel) y no puede comprar sus propios productos.
+- Los puntos y la ruleta funcionan igual para clientes y vendedores, y siempre salen de las COMPRAS de cada cuenta: un vendedor no gana puntos por sus ventas.
 - Catálogo conectado a MySQL, con búsqueda, categorías, orden, detalles, precios y existencias.
 - Carrito guardado en el navegador; el servidor vuelve a validar precios, cantidades e inventario al iniciar y confirmar la compra.
 - Checkout simulado con registro de pedidos, detalles, direcciones y resultado de pago.
+- En pagos aprobados, asignación automática de un código ficticio por cada licencia digital comprada; aparece una notificación nueva en la campana tras una demora simulada de cinco segundos y los códigos quedan en «Mis licencias».
 - Al aprobarse el pago se descuenta el inventario; un producto se marca agotado al llegar a cero.
-- Envío simulado de $12.000 COP cuando el pedido contiene productos físicos y su valor neto no supera $250.000 COP. Sobre ese valor, el envío es gratis.
-- Panel de vendedor para publicar, editar, consultar, buscar y filtrar sus productos, además de revisar pedidos pendientes y marcarlos como entregados o canjeados.
-- Puntos: 1 punto por cada $1.000 COP pagados, acreditados al entregar un pedido físico o canjear uno digital.
+- Envío simulado de $12.000 COP en pedidos con productos físicos. Solo queda gratis al aplicar un cupón de envío gratis ganado en la ruleta.
+- Panel de vendedor para publicar, editar, consultar, buscar y filtrar sus productos. En pedidos con varios vendedores, cada uno confirma únicamente sus propios artículos; el pedido y los puntos se completan cuando todos confirman.
+- Puntos: 1 punto por cada $1.000 COP del valor de cada artículo, acreditados al confirmar su entrega o canje; el envío no genera puntos.
 - Ruleta: cada giro cuesta 100 puntos. El servidor sortea según las probabilidades configuradas y registra el giro, el premio y sus puntos o código de canje.
 - Consulta de premios ganados, códigos, vencimientos e historial de puntos junto a la ruleta en la portada.
 - Cupones de descuento de la ruleta aplicables al checkout. El descuento total por producto no supera el 50 % y el cupón se consume solo si el pago simulado se aprueba.
@@ -24,11 +27,10 @@ El proyecto ya tiene frontend y backend conectados a la base `pixel_loot`. Los p
 
 ### Pendiente o limitado
 
-- El panel permite registrar y editar productos, configurar descuentos de hasta 50 %, validar imágenes JPG, PNG o WEBP de hasta 5 MB, ajustar existencias y pausar o activar publicaciones; la eliminación de publicaciones sigue pendiente.
-- La tabla de licencias ficticias está creada, pero la compra todavía no asigna una licencia ni envía un correo automáticamente.
+- El panel permite registrar, editar y eliminar publicaciones (conservando el historial de pedidos y las licencias), configurar descuentos de hasta 50 %, validar imágenes JPG, PNG o WEBP de hasta 5 MB, ajustar existencias y pausar o activar publicaciones.
+- Las licencias se entregan mediante notificaciones internas de la aplicación; no hay integración con servicios externos.
 - Existe una función para revertir puntos por reembolso, pero falta un flujo de reembolso que la invoque.
 - La interfaz sigue principalmente en español; la selección de idioma no equivale a una traducción completa al inglés y portugués.
-- La confirmación de entrega cambia el estado del pedido completo. Para pedidos con productos de varios vendedores, se debe diseñar y registrar la entrega por vendedor antes de usar ese flujo como definitivo.
 - Los premios, productos y códigos son de demostración. El código configura 30 días de vigencia para los premios; ese plazo sigue pendiente de validación con el cliente (`includes/ruleta.php`).
 
 ## Reglas de la ruleta
@@ -50,9 +52,19 @@ La única ruleta funcional está integrada en `public/index.php`, junto al catá
 5. Revisa `config/db.php`. XAMPP suele usar `root` sin contraseña. Para ajustes locales, crea `config/db.local.php`; ese archivo está excluido de Git.
 6. Abre `http://localhost/Tienda_Online-main/public/` (cambia `Tienda_Online-main` si nombraste la carpeta de otra forma).
 
+Si ya tienes una base de datos de una versión anterior, ejecuta una sola vez y en orden en phpMyAdmin `database/03_entregas_por_vendedor.sql`, `database/04_puntos_por_articulo.sql`, `database/05_eliminacion_publicaciones.sql` y `database/06_notificaciones_licencias.sql`. Una base nueva creada desde `database/schema.sql` ya incluye estos cambios y no requiere esas migraciones.
+
 `database/testing/puntos_demo.sql` es opcional y solo para pruebas: suma 300 puntos a `cliente@ejemplo.com` cada vez que se ejecuta. Cambia el correo en el archivo si tu usuario de prueba tiene otro.
 
 El archivo `database/archive/limpieza_tablas_ingles_NO_EJECUTAR.sql` se conserva únicamente como referencia histórica: elimina tablas antiguas y no forma parte de la instalación.
+
+## Verificar el checkout
+
+`tests/verificar_compras.php` comprueba, con una cuenta de cliente y una de vendedor, que una compra aprobada registre el pedido (con su detalle, pago y dirección) y descuente existencias, y que una rechazada no las descuente ni dé puntos. También prueba el límite de existencias, la regla de «no comprar tus propios productos» y que los puntos se acrediten solo tras la entrega. Usa datos temporales y los borra al terminar.
+
+```text
+C:\xampp\php\php.exe tests\verificar_compras.php
+```
 
 ## Estructura
 
@@ -65,6 +77,9 @@ El archivo `database/archive/limpieza_tablas_ingles_NO_EJECUTAR.sql` se conserva
 │   ├── checkout.php          # Flujo de compra simulado
 │   ├── pedido.php            # Confirmación y detalle de pedido
 │   ├── mis_pedidos.php       # Historial del cliente
+│   ├── mis_licencias.php     # Licencias digitales compradas
+│   ├── licencias_notificaciones.php # Consulta de nuevos avisos de licencia
+│   ├── licencias_notificaciones_leer.php # Marcar avisos de licencia como leídos
 │   ├── vendedor.php          # Panel del vendedor
 │   ├── producto_guardar.php  # Validar y registrar publicaciones del vendedor
 │   ├── producto_editar.php   # Editar una publicación propia
@@ -74,16 +89,21 @@ El archivo `database/archive/limpieza_tablas_ingles_NO_EJECUTAR.sql` se conserva
 │   ├── entrega.php           # Acción del vendedor para pedidos
 │   ├── uploads/productos/    # Imágenes subidas por vendedores
 │   └── assets/               # CSS y JavaScript
+│       └── notificaciones.js # Campana de licencias digitales
 ├── includes/
 │   ├── checkout.php          # Validación de carrito, totales y registro de pedidos
+│   ├── licencias.php         # Asignación y generación de códigos ficticios
 │   ├── puntos.php            # Saldo, cálculo, acreditación y reversión de puntos
 │   └── ruleta.php            # Sorteo y registro de recompensas
 ├── config/                   # Conexión y herramientas de diagnóstico de la BD
 ├── database/
 │   ├── schema.sql            # Tablas y datos base
 │   ├── 02_catalogo_presentacion.sql # Ajustes visuales del catálogo
+│   ├── 06_notificaciones_licencias.sql # Migración para la campana de avisos
 │   ├── testing/               # Scripts opcionales para pruebas
 │   └── archive/               # Scripts antiguos; no ejecutar
+├── tests/
+│   └── verificar_compras.php # Verificación del checkout para cliente y vendedor
 └── BackLog/                  # Historias y planificación de Sprint
 ```
 

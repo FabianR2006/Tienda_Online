@@ -3,7 +3,7 @@
 require_once __DIR__ . '/../includes/acceso.php';
 require_once __DIR__ . '/../includes/checkout.php';
 
-$usuario = exigirRol('cliente');
+$usuario = exigirRol(...ROLES_COMPRADORES);   // cliente o vendedor (el vendedor compra con su misma cuenta)
 
 // Entrada por GET: una página mínima que lee el carrito guardado en el navegador y lo envía por POST.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -37,20 +37,25 @@ $resultadoSim = 'aprobado';
 $codigoCupon = isset($_SESSION['pixelLootCuponRuleta']) ? (string) $_SESSION['pixelLootCuponRuleta'] : null;
 $cuponRuleta = null;
 $porcentajeCupon = 0.0;
+$envioGratisCupon = false;
 $alertaCupon = null;
 
 try {
     if ($codigoCupon !== null && $codigoCupon !== '') {
         $cuponRuleta = buscarCuponRuleta($pdo, (int) $usuario['id'], $codigoCupon);
         if ($cuponRuleta) {
-            $porcentajeCupon = (float) $cuponRuleta['porcentaje_descuento'];
+            if ($cuponRuleta['tipo_recompensa'] === 'descuento') {
+                $porcentajeCupon = (float) $cuponRuleta['porcentaje_descuento'];
+            } else {
+                $envioGratisCupon = true;
+            }
         } else {
             unset($_SESSION['pixelLootCuponRuleta']);
             $codigoCupon = null;
             $alertaCupon = 'El cupón guardado ya venció o fue usado. La compra continuará sin ese descuento.';
         }
     }
-    $vista = resolverCarrito($pdo, $carrito, false, $porcentajeCupon);
+    $vista = resolverCarrito($pdo, $carrito, false, $porcentajeCupon, (int) $usuario['id']);
     $envio = datosEnvioPorDefecto($pdo, $usuario);
 
     if ($accion === 'confirmar') {
@@ -58,13 +63,13 @@ try {
         if (!validarCsrf()) {
             $errGeneral = 'El formulario expiró. Vuelve a intentarlo.';
         } elseif ($tokenEsperado === '' || !hash_equals($tokenEsperado, campoPost('token'))) {
-            $errGeneral = 'Este pedido ya se procesó o el formulario expiró. Revisa "Mis pedidos" antes de volver a intentarlo.';
+            $errGeneral = 'Este pedido ya se procesó o el formulario expiró. Revisa "' . etiquetaCompras($usuario['rol']) . '" antes de volver a intentarlo.';
         } elseif (!$vista['lineas']) {
             $errGeneral = 'Tu carrito está vacío.';
         } elseif ($vista['errores']) {
-            $errGeneral = 'Hay productos sin existencias suficientes. Vuelve a la tienda y ajusta tu carrito.';
+            $errGeneral = 'Hay productos que no se pueden comprar. Revisa los avisos del pedido y ajusta tu carrito.';
         } else {
-            $totalesPrevios = calcularTotales($vista['lineas']);
+            $totalesPrevios = calcularTotales($vista['lineas'], $envioGratisCupon);
             $resultadoSim = campoPost('resultado') === 'rechazado' ? 'rechazado' : 'aprobado';
             $datosEnvio = null;
             if ($totalesPrevios['requiere_envio']) {
@@ -76,8 +81,10 @@ try {
                 unset($_SESSION['checkout_token']);
                 if ($registro['aprobado']) {
                     $_SESSION['vaciar_carrito'] = true;   // el carrito del navegador se vacía al ver la confirmación
+                    $_SESSION['pedido_licencia_reciente'] = $registro['id'];
                     if ($registro['cupon_aplicado']) {
                         unset($_SESSION['pixelLootCuponRuleta']);
+                        $_SESSION['codigo_ruleta_canjeado_pedido'] = $registro['id'];
                     }
                 }
                 header('Location: pedido.php?id=' . $registro['id']);
@@ -91,7 +98,7 @@ try {
 } catch (RuntimeException $ex) {
     $errGeneral = $ex->getMessage();
     try {
-        $vista = resolverCarrito($pdo, $carrito, false, $porcentajeCupon);
+        $vista = resolverCarrito($pdo, $carrito, false, $porcentajeCupon, (int) $usuario['id']);
     } catch (PDOException $ignorar) {
         // se mantiene la vista anterior
     }
@@ -101,7 +108,7 @@ try {
 $token = bin2hex(random_bytes(16));
 $_SESSION['checkout_token'] = $token;
 
-$totales = calcularTotales($vista['lineas']);
+$totales = calcularTotales($vista['lineas'], $envioGratisCupon);
 
 abrirPaginaAuth('Finalizar compra', true, ['assets/checkout.js']);
 ?>
@@ -146,9 +153,9 @@ abrirPaginaAuth('Finalizar compra', true, ['assets/checkout.js']);
                 <div><dt>Envío</dt><dd><?= !$totales['requiere_envio'] ? 'No aplica (entrega digital)' : ($totales['envio'] > 0 ? e(dinero($totales['envio'])) : 'Gratis') ?></dd></div>
                 <div class="total-final"><dt>Total</dt><dd><?= e(dinero($totales['total'])) ?></dd></div>
             </dl>
-            <?php if ($cuponRuleta): ?><p class="field-hint">Cupón aplicado: <b><?= e($cuponRuleta['nombre']) ?></b> (<?= e(number_format($porcentajeCupon, 0, ',', '.')) ?> % adicional, máximo combinado del 50 % por producto).</p><?php endif; ?>
-            <?php if ($totales['requiere_envio'] && $totales['envio'] > 0): ?>
-                <p class="field-hint">Envío gratis en compras superiores a <?= e(dinero(ENVIO_GRATIS_DESDE)) ?>.</p>
+            <?php if ($cuponRuleta && $cuponRuleta['tipo_recompensa'] === 'descuento'): ?><p class="field-hint">Cupón aplicado: <b><?= e($cuponRuleta['nombre']) ?></b> (<?= e(number_format($porcentajeCupon, 0, ',', '.')) ?> % adicional, máximo combinado del 50 % por producto).</p><?php elseif ($cuponRuleta && $cuponRuleta['tipo_recompensa'] === 'envio_gratis' && $totales['requiere_envio']): ?><p class="field-hint">Cupón aplicado: <b><?= e($cuponRuleta['nombre']) ?></b>. El envío de periféricos será gratis.</p><?php elseif ($cuponRuleta && $cuponRuleta['tipo_recompensa'] === 'envio_gratis'): ?><p class="field-hint">Tu pedido solo contiene licencias digitales; no necesita envío y el código quedará disponible para otro pedido con periféricos.</p><?php endif; ?>
+            <?php if ($totales['requiere_envio'] && !$envioGratisCupon): ?>
+                <p class="field-hint">El envío cuesta <?= e(dinero(ENVIO_COSTO)) ?>. Solo queda gratis al aplicar un cupón de envío gratis de la ruleta.</p>
             <?php endif; ?>
         </section>
 
@@ -195,7 +202,7 @@ abrirPaginaAuth('Finalizar compra', true, ['assets/checkout.js']);
                 </div>
             </div>
         <?php else: ?>
-            <div class="empty-state">Tu pedido solo tiene licencias digitales, así que no necesitas dirección de envío. Se entregarán por correo a <b><?= e($usuario['correo']) ?></b> (simulado).</div>
+            <div class="empty-state">Tu pedido solo tiene licencias digitales, así que no necesitas dirección de envío. Si el pago se aprueba, los códigos aparecerán en tus notificaciones y en «Mis licencias».</div>
         <?php endif; ?>
         </section>
 

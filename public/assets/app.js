@@ -2,6 +2,7 @@
   const products = window.PRODUCTS || [];
   const grid = document.querySelector('#productGrid');
   const cart = JSON.parse(localStorage.getItem('pixelLootCart') || '{}');
+  let cartCoupon = window.PIXEL_LOOT_COUPON || null;
   let activeFilter = 'Todos';
   let offersOnly = false;
   let searchTerm = '';
@@ -43,6 +44,12 @@
     activateImageFallbacks(grid);
   };
   const countCart = () => Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+  const cartPrice = product => {
+    if (!cartCoupon || cartCoupon.type !== 'descuento') return Number(product.price);
+    const original = Number(product.old) || Number(product.price);
+    const combinedDiscount = Math.min(50, Number(product.discount || 0) + Number(cartCoupon.discount || 0));
+    return Math.round(original * (1 - combinedDiscount / 100) * 100) / 100;
+  };
   const renderCart = () => {
     const count = countCart();
     document.querySelector('#cartCount').textContent = count;
@@ -50,11 +57,39 @@
     const ids = Object.keys(cart).filter(id => cart[id] > 0);
     document.querySelector('#cartItems').innerHTML = ids.length ? ids.map(id => {
       const p = products.find(item => item.id === Number(id));
-      return `<div class="cart-item"><div class="cart-thumb">${escapeHTML(p.icon)}</div><div><div class="cart-item-name">${escapeHTML(p.name)}</div><div class="cart-item-price">${money(p.price)}</div><div class="qty-control"><button data-qty="${id}" data-delta="-1" aria-label="Quitar uno">−</button><span>${cart[id]}</span><button data-qty="${id}" data-delta="1" aria-label="Agregar uno">+</button></div></div><button class="remove-item" data-remove="${id}" aria-label="Eliminar producto">✕</button></div>`;
+      const original = Number(p.old) || Number(p.price);
+      const price = cartPrice(p);
+      const discount = Math.min(50, Number(p.discount || 0) + Number(cartCoupon?.type === 'descuento' ? cartCoupon.discount || 0 : 0));
+      return `<div class="cart-item"><div class="cart-thumb">${escapeHTML(p.icon)}</div><div><div class="cart-item-name">${escapeHTML(p.name)}</div><div class="cart-item-price">${price < original ? `<del>${money(original)}</del>` : ''}<strong>${money(price)}</strong>${price < original ? `<small>−${discount} % aplicado</small>` : ''}</div><div class="qty-control"><button data-qty="${id}" data-delta="-1" aria-label="Quitar uno">−</button><span>${cart[id]}</span><button data-qty="${id}" data-delta="1" aria-label="Agregar uno">+</button></div></div><button class="remove-item" data-remove="${id}" aria-label="Eliminar producto">✕</button></div>`;
     }).join('') : '<div class="empty-cart"><span>🛍️</span>Tu carrito está esperando<br>su primer upgrade.</div>';
-    const total = ids.reduce((sum, id) => sum + products.find(p => p.id === Number(id)).price * cart[id], 0);
+    const subtotal = ids.reduce((sum, id) => {
+      const product = products.find(p => p.id === Number(id));
+      return sum + (Number(product.old) || Number(product.price)) * cart[id];
+    }, 0);
+    const total = ids.reduce((sum, id) => sum + cartPrice(products.find(p => p.id === Number(id))) * cart[id], 0);
+    const discount = Math.max(0, subtotal - total);
+    document.querySelector('#cartSubtotal').textContent = money(subtotal);
     document.querySelector('#cartTotal').textContent = money(total);
+    document.querySelector('#cartDiscount').textContent = '−' + money(discount);
+    document.querySelector('#cartDiscountRow').hidden = discount <= 0;
+    const couponNotice = document.querySelector('#cartCouponNotice');
+    couponNotice.hidden = !cartCoupon;
+    if (cartCoupon) {
+      document.querySelector('#cartCouponName').textContent = cartCoupon.name;
+      document.querySelector('#cartCouponCode').textContent = cartCoupon.code;
+      document.querySelector('#cartCouponBenefit').textContent = cartCoupon.type === 'envio_gratis'
+        ? 'Envío gratis en pedidos con periféricos'
+        : `${Number(cartCoupon.discount).toLocaleString('es-CO')} % adicional`;
+    }
+    document.querySelector('#cartShippingNote').textContent = cartCoupon?.type === 'envio_gratis'
+      ? 'El cupón cubre el envío de pedidos con productos físicos.'
+      : 'El envío se calcula al finalizar. Pago de demostración, sin cobros reales.';
   };
+  window.addEventListener('pixelLoot:coupon-updated', event => {
+    cartCoupon = event.detail || null;
+    window.PIXEL_LOOT_COUPON = cartCoupon;
+    renderCart();
+  });
   const toast = message => { const el = document.querySelector('#toast'); el.textContent = message; el.classList.add('visible'); clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('visible'), 2200); };
   const modal = document.querySelector('#demoModal');
   const modalBackdrop = document.createElement('div'); modalBackdrop.className = 'modal-backdrop'; document.body.append(modalBackdrop);
@@ -162,8 +197,8 @@
   document.querySelector('#closeModal').addEventListener('click', closeModal); document.querySelector('#modalOk').addEventListener('click', closeModal); modalBackdrop.addEventListener('click', closeModal);
   document.querySelector('#checkoutButton').addEventListener('click', () => { if (!countCart()) { toast('Agrega al menos un producto para continuar'); return; } window.location.href = 'checkout.php'; });
   document.querySelector('.search-toggle').addEventListener('click', () => openModal('La búsqueda de productos está pendiente'));
-  document.querySelectorAll('.main-nav a').forEach(link => link.addEventListener('click', event => { const view = link.dataset.view; if (view === 'ofertas') { event.preventDefault(); offersOnly = true; activeFilter = 'Todos'; document.querySelectorAll('.filter-chip').forEach(chip => chip.classList.toggle('selected', chip.dataset.filter === 'Todos')); document.querySelector('#catalogTitle').innerHTML = 'Ofertas <span>para tu setup</span>'; renderProducts(); document.querySelector('#catalogo').scrollIntoView({behavior:'smooth'}); } else if (view === 'inicio') { offersOnly = false; document.querySelector('#catalogTitle').innerHTML = 'Lo más <span>jugado</span>'; renderProducts(); } document.querySelector('.main-nav').classList.remove('mobile-open'); }));
-  document.querySelector('#viewAll').addEventListener('click', () => { offersOnly = false; activeFilter = 'Todos'; document.querySelector('#catalogTitle').innerHTML = 'Lo más <span>jugado</span>'; document.querySelectorAll('.filter-chip').forEach(chip => chip.classList.toggle('selected', chip.dataset.filter === 'Todos')); renderProducts(); });
+  document.querySelectorAll('.main-nav a').forEach(link => link.addEventListener('click', event => { const view = link.dataset.view; if (view === 'ofertas') { event.preventDefault(); offersOnly = true; activeFilter = 'Todos'; document.querySelectorAll('.filter-chip').forEach(chip => chip.classList.toggle('selected', chip.dataset.filter === 'Todos')); document.querySelector('#catalogTitle').innerHTML = 'Ofertas <span>para tu setup</span>'; renderProducts(); document.querySelector('#catalogo').scrollIntoView({behavior:'smooth'}); } else if (view === 'inicio') { offersOnly = false; document.querySelector('#catalogTitle').innerHTML = 'Lo más <span>vendido</span>'; renderProducts(); } document.querySelector('.main-nav').classList.remove('mobile-open'); }));
+  document.querySelector('#viewAll').addEventListener('click', () => { offersOnly = false; activeFilter = 'Todos'; document.querySelector('#catalogTitle').innerHTML = 'Lo más <span>vendido</span>'; document.querySelectorAll('.filter-chip').forEach(chip => chip.classList.toggle('selected', chip.dataset.filter === 'Todos')); renderProducts(); });
   document.querySelector('#menuToggle').addEventListener('click', () => document.querySelector('.main-nav').classList.toggle('mobile-open'));
   renderProducts(); renderCart(); renderRecent();
 })();

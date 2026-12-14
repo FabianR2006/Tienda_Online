@@ -211,9 +211,8 @@ abrirPaginaAuth('Mi perfil', true);
         <div class="auth-actions">
             <?php if ($esVendedor): ?>
                 <a class="secondary-button" href="vendedor.php">Panel de vendedor</a>
-            <?php else: ?>
-                <a class="secondary-button" href="mis_pedidos.php">Mis pedidos</a>
             <?php endif; ?>
+            <a class="secondary-button" href="mis_pedidos.php"><?= e(etiquetaCompras($sesion['rol'])) ?></a>
             <?php formularioCerrarSesion(); ?>
         </div>
     </section>

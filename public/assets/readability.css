@@ -1,0 +1,97 @@
+/* Tipografía de lectura cómoda en las pantallas públicas y de cuenta. */
+body{font-size:16px}
+
+/* Tienda */
+.announcement{font-size:14px}
+.brand small{font-size:10px}
+.main-nav a,.profile-button,.cart-button,.account-button{font-size:14px}
+.cart-button b{font-size:12px}
+.eyebrow{font-size:12px}
+.hero-copy>p{font-size:17px;line-height:1.65}
+.primary-button,.secondary-button{font-size:15px}
+.text-button{font-size:14px}
+.hero-proof{font-size:13px}
+.hero-proof small{font-size:12px}
+.floating-label{font-size:11px}
+.label-bottom strong{font-size:14px}
+.label-bottom small{font-size:12px}
+.hero-caption{font-size:11px}
+.benefits b{font-size:14px}
+.benefits small{font-size:13px}
+.section-heading p,.seller-cta p{font-size:15px}
+.view-all{font-size:14px}
+.filter-chip{font-size:13px}
+.sort-control,.sort-control select{font-size:13px}
+.search-field input{font-size:14px}
+.product-tag,.product-discount{font-size:12px}
+.product-category{font-size:12px}
+.product-title{font-size:16px}
+.product-rating{font-size:13px}
+.product-stock{font-size:13px}
+.price strong{font-size:17px}
+.price del{font-size:12px}
+.catalog-empty{font-size:15px}
+.catalog-alert{font-size:14px}
+.fav-empty{font-size:15px}
+.reward-note{font-size:13px}
+.toast{font-size:14px}
+.empty-cart{font-size:15px}
+.cart-item-name{font-size:14px}
+.cart-item-price{font-size:13px}
+.cart-item-price del{display:block;color:#9b9eae;font-size:13px}
+.cart-item-price strong{display:block;color:#d9caff;font-size:16px}
+.cart-item-price small{display:block;color:#85e0bd;font-size:13px}
+.cart-coupon-notice{margin:0 0 10px;padding:10px 12px;border:1px solid #85e0bd55;border-radius:8px;background:#183328;color:#cdfbe6;font-size:14px;line-height:1.45}
+.cart-coupon-notice[hidden],.cart-discount-row[hidden]{display:none}
+.cart-discount-row strong{color:#85e0bd}
+.cart-final-total{padding-top:10px;border-top:1px solid var(--line);font-weight:700}
+.coupon-status--success{color:#85e0bd}
+.coupon-status--error{color:#ff9fbd}
+.total-row{font-size:14px}
+.demo-note{font-size:12px}
+.detail-link{font-size:14px}
+.detail-description{font-size:15px}
+.detail-availability{font-size:14px}
+.recent-card .product-title{font-size:15px}
+.recent-price{font-size:16px}
+.footer-brand~span,footer>span{font-size:13px}
+
+/* Formularios, cuentas y panel del vendedor */
+.auth-back,.account-button,.logout-button,.auth-switch,.user-links a,.account-nav{font-size:14px}
+.auth-lead{font-size:15px}
+.auth-alert{font-size:14px}
+.field label,.role-picker legend{font-size:14px}
+.field input,.field select{font-size:15px}
+.seller-product-form .field input,.seller-product-form .field select,.seller-product-form .field textarea{font-size:15px}
+.field-hint,.field-error,.role-option small,.seller-draft-badge{font-size:13px}
+.password-toggle{font-size:13px}
+.role-badge{font-size:12px}
+.role-option b{font-size:15px}
+.account-section h2{font-size:19px}
+.empty-state{font-size:15px}
+.account-table{font-size:14px}
+.account-table th{font-size:13px}
+.meta-line,.line-problem,.totales div,.datos-pedido div{font-size:14px}
+.table-action,.seller-product-edit,.seller-product-status{font-size:13px}
+.seller-price del,.seller-price small{font-size:12px}
+.seller-price strong{font-size:15px}
+.seller-stock-form input{font-size:14px}
+.seller-product-filters .field input,.seller-product-filters .field select{font-size:14px}
+
+/* Ruleta y códigos de recompensa */
+.roulette-result{font-size:15px}
+.roulette-legend{font-size:14px}
+.roulette-legend li small{font-size:13px}
+.roulette-note,.roulette-coupon-panel>p,.roulette-code-card small{font-size:14px}
+.roulette-coupon-panel h3{font-size:17px}
+.roulette-demo-reset,.roulette-code-copy,.roulette-code-use{font-size:14px}
+.roulette-codes-toggle span{font-size:13px}
+.roulette-code-card strong{font-size:15px}
+.roulette-code-value code{font-size:15px}
+
+@media(max-width:580px){
+  .cart-button{font-size:0}
+  .hero-copy>p{font-size:16px}
+  .section-heading p,.seller-cta p{font-size:14px}
+  .product-title{font-size:15px}
+}

@@ -50,7 +50,7 @@ if (!$usuario && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $aviso = tomarFlash();
 
-abrirPaginaAuth('Iniciar sesión');
+abrirPaginaAuth('Iniciar sesión', false, ['assets/auth.js']);
 if ($usuario) {
     panelSesionActiva($usuario);
 } else {
@@ -71,7 +71,10 @@ if ($usuario) {
         </div>
         <div class="field">
             <label for="contrasena">Contraseña</label>
-            <input id="contrasena" name="contrasena" type="password" maxlength="72" autocomplete="current-password" required>
+            <div class="password-control">
+                <input id="contrasena" name="contrasena" type="password" maxlength="72" autocomplete="current-password" required>
+                <button class="password-toggle" type="button" data-password-toggle aria-controls="contrasena" aria-pressed="false">Mostrar</button>
+            </div>
         </div>
         <button type="submit" class="primary-button auth-submit">Entrar <span>→</span></button>
     </form>

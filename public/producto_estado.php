@@ -36,6 +36,12 @@ try {
         header('Location: vendedor.php#mis-productos');
         exit;
     }
+    if ($producto['estado'] === 'eliminado') {
+        $pdo->rollBack();
+        flash('aviso', 'Esta publicación ya fue eliminada.');
+        header('Location: vendedor.php#mis-productos');
+        exit;
+    }
 
     if ($accion === 'activar' && (int) $producto['cantidad_disponible'] < 1) {
         $pdo->rollBack();

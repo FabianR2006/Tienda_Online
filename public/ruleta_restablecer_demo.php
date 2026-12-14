@@ -21,8 +21,8 @@ if (!in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) {
 }
 
 $usuario = usuarioActual();
-if (!$usuario || ($usuario['rol'] ?? '') !== 'cliente') {
-    responderResetRuleta(401, ['ok' => false, 'error' => 'Inicia sesión con una cuenta de cliente.']);
+if (!puedeComprar($usuario)) {
+    responderResetRuleta(401, ['ok' => false, 'error' => 'Inicia sesión primero.']);
 }
 if (!validarCsrf()) {
     responderResetRuleta(419, ['ok' => false, 'error' => 'La sesión expiró. Recarga la página e inténtalo otra vez.']);
@@ -32,7 +32,7 @@ $pdo = null;
 try {
     $pdo = conectar();
     $pdo->beginTransaction();
-    $bloqueo = $pdo->prepare("SELECT id FROM usuarios WHERE id = :id AND rol = 'cliente' AND activo = 1 FOR UPDATE");
+    $bloqueo = $pdo->prepare("SELECT id FROM usuarios WHERE id = :id AND rol IN ('cliente', 'vendedor') AND activo = 1 FOR UPDATE");
     $bloqueo->execute([':id' => $usuario['id']]);
     if (!$bloqueo->fetchColumn()) {
         $pdo->rollBack();

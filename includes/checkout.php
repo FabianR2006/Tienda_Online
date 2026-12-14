@@ -3,9 +3,10 @@
 // y registra el pedido (pedidos, detalle_pedido y pagos_simulados) dentro de una transacción.
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/validaciones.php';
+require_once __DIR__ . '/licencias.php';
+require_once __DIR__ . '/puntos.php';
 
 const ENVIO_COSTO        = 12000;   // costo de envío cuando hay periféricos (COP)
-const ENVIO_GRATIS_DESDE = 250000;  // envío gratis en compras superiores a este valor (ver aviso de la tienda)
 const CANTIDAD_MAXIMA    = 99;
 
 const ESTADOS_PEDIDO = [
@@ -47,11 +48,11 @@ function leerCarrito(string $json): array
 // Con $bloquear = true (dentro de una transacción) bloquea las filas para validar el stock sin carreras.
 function buscarCuponRuleta(PDO $pdo, int $usuarioId, string $codigo, bool $bloquear = false): ?array
 {
-    $sql = "SELECT c.id, c.codigo_canje, r.nombre, r.porcentaje_descuento
+    $sql = "SELECT c.id, c.codigo_canje, r.nombre, r.tipo_recompensa, r.porcentaje_descuento
             FROM canjes_recompensas c
             INNER JOIN recompensas r ON r.id = c.recompensa_id
             WHERE c.usuario_id = :usuario AND c.codigo_canje = :codigo
-              AND c.estado = 'disponible' AND r.tipo_recompensa = 'descuento' AND r.activa = 1
+              AND c.estado = 'disponible' AND r.tipo_recompensa IN ('descuento', 'envio_gratis') AND r.activa = 1
               AND (c.vence_en IS NULL OR c.vence_en > NOW())
             LIMIT 1" . ($bloquear ? ' FOR UPDATE' : '');
     $consulta = $pdo->prepare($sql);
@@ -59,7 +60,7 @@ function buscarCuponRuleta(PDO $pdo, int $usuarioId, string $codigo, bool $bloqu
     return $consulta->fetch() ?: null;
 }
 
-function resolverCarrito(PDO $pdo, array $carrito, bool $bloquear = false, float $porcentajeCupon = 0): array
+function resolverCarrito(PDO $pdo, array $carrito, bool $bloquear = false, float $porcentajeCupon = 0, ?int $compradorId = null): array
 {
     $resultado = ['lineas' => [], 'errores' => [], 'avisos' => []];
     if (!$carrito) {
@@ -97,7 +98,10 @@ function resolverCarrito(PDO $pdo, array $carrito, bool $bloquear = false, float
         $disponible = $fila['estado'] === 'activo' ? (int) $fila['cantidad_disponible'] : 0;
 
         $problema = null;
-        if ($disponible < 1) {
+        if ($compradorId !== null && $fila['vendedor_id'] !== null && (int) $fila['vendedor_id'] === $compradorId) {
+            // Un vendedor puede comprar, pero no sus propios productos (así no se generan puntos con sus propias ventas).
+            $problema = 'Es tu propio producto: no puedes comprarlo.';
+        } elseif ($disponible < 1) {
             $problema = 'Agotado.';
         } elseif ($cantidad > $disponible) {
             $problema = 'Solo quedan ' . $disponible . ($disponible === 1 ? ' unidad.' : ' unidades.');
@@ -128,7 +132,7 @@ function resolverCarrito(PDO $pdo, array $carrito, bool $bloquear = false, float
 }
 
 // subtotal = precios de lista; descuento_total = ahorro; total = subtotal - descuento + envío.
-function calcularTotales(array $lineas): array
+function calcularTotales(array $lineas, bool $envioGratisCupon = false): array
 {
     $subtotal = 0.0;
     $descuento = 0.0;
@@ -143,12 +147,13 @@ function calcularTotales(array $lineas): array
     $subtotal  = round($subtotal, 2);
     $descuento = round($descuento, 2);
     $neto      = round($subtotal - $descuento, 2);
-    $envio     = ($requiereEnvio && $neto <= ENVIO_GRATIS_DESDE) ? (float) ENVIO_COSTO : 0.0;
+    $envio     = ($requiereEnvio && !$envioGratisCupon) ? (float) ENVIO_COSTO : 0.0;
 
     return [
         'subtotal'       => $subtotal,
         'descuento'      => $descuento,
         'envio'          => $envio,
+        'envio_gratis_cupon' => $requiereEnvio && $envioGratisCupon,
         'total'          => round($neto + $envio, 2),
         'requiere_envio' => $requiereEnvio,
     ];
@@ -247,23 +252,32 @@ function registrarPedido(PDO $pdo, array $usuario, array $carrito, ?array $envio
     try {
         $cupon = null;
         $porcentajeCupon = 0.0;
+        $envioGratisCupon = false;
         if ($codigoCupon !== null && $codigoCupon !== '') {
             $cupon = buscarCuponRuleta($pdo, (int) $usuario['id'], $codigoCupon, true);
             if (!$cupon) {
                 throw new RuntimeException('El código de descuento ya no está disponible. Vuelve a la ruleta y selecciona uno vigente.');
             }
-            $porcentajeCupon = (float) $cupon['porcentaje_descuento'];
+            if ($cupon['tipo_recompensa'] === 'descuento') {
+                $porcentajeCupon = (float) $cupon['porcentaje_descuento'];
+            } else {
+                $envioGratisCupon = true;
+            }
         }
         // Se vuelve a leer todo de la base de datos con las filas bloqueadas (precios y stock reales de este momento).
-        $revision = resolverCarrito($pdo, $carrito, true, $porcentajeCupon);
+        $revision = resolverCarrito($pdo, $carrito, true, $porcentajeCupon, (int) $usuario['id']);
         if (!$revision['lineas']) {
             throw new RuntimeException('Tu carrito está vacío o sus productos ya no están disponibles.');
         }
         if ($revision['errores']) {
-            throw new RuntimeException('Revisa las existencias: ' . implode(' ', $revision['errores']));
+            throw new RuntimeException('Revisa tu pedido: ' . implode(' ', $revision['errores']));
         }
         $lineas  = $revision['lineas'];
-        $totales = calcularTotales($lineas);
+        $totales = calcularTotales($lineas, $envioGratisCupon);
+        // No consumir un cupón de envío en una compra que solo contiene licencias digitales.
+        if ($envioGratisCupon && !$totales['requiere_envio']) {
+            $cupon = null;
+        }
 
         // Dirección de envío (solo si hay periféricos).
         $direccionId = null;
@@ -341,6 +355,26 @@ function registrarPedido(PDO $pdo, array $usuario, array $carrito, ?array $envio
                 ':descuento' => dosDecimales($linea['descuento']),
                 ':total'     => dosDecimales($linea['total_linea']),
             ]);
+            $detalleId = (int) $pdo->lastInsertId();
+
+            // El pago aprobado entrega automáticamente una licencia ficticia por unidad.
+            // Su asignación y la notificación nueva se guardan en esta misma transacción.
+            if ($aprobado && $linea['tipo'] === 'licencia_digital') {
+                asignarLicenciasDigitales(
+                    $pdo,
+                    $detalleId,
+                    (int) $linea['id'],
+                    (int) $usuario['id'],
+                    (int) $linea['cantidad']
+                );
+                $pdo->prepare(
+                    "UPDATE detalle_pedido
+                     SET estado_entrega = 'canjeado', procesado_en = NOW()
+                     WHERE id = :id"
+                )->execute([':id' => $detalleId]);
+                acreditarPuntosDetalle($pdo, $detalleId);
+            }
+
             // El stock solo baja si el pago fue aprobado.
             if ($aprobado) {
                 $descontarStock->execute([':resta' => $linea['cantidad'], ':id' => $linea['id'], ':minimo' => $linea['cantidad']]);
@@ -369,6 +403,16 @@ function registrarPedido(PDO $pdo, array $usuario, array $carrito, ?array $envio
             $marcarCupon->execute([':id' => $cupon['id']]);
             if ($marcarCupon->rowCount() !== 1) {
                 throw new RuntimeException('El código de descuento ya fue usado. Vuelve a la ruleta para elegir otro.');
+            }
+        }
+
+        // Si el pedido solo contenía licencias, la entrega digital quedó completa al asignarlas.
+        if ($aprobado) {
+            $pendientes = $pdo->prepare("SELECT COUNT(*) FROM detalle_pedido WHERE pedido_id = :pedido AND estado_entrega = 'pendiente'");
+            $pendientes->execute([':pedido' => $pedidoId]);
+            if ((int) $pendientes->fetchColumn() === 0) {
+                $pdo->prepare("UPDATE pedidos SET estado_pedido = 'canjeado' WHERE id = :pedido")
+                    ->execute([':pedido' => $pedidoId]);
             }
         }
 

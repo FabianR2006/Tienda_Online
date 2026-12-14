@@ -12,6 +12,8 @@ La aplicación usa MySQL/MariaDB en XAMPP y la base `pixel_loot`. `schema.sql` c
 
 Los scripts usan `CREATE TABLE IF NOT EXISTS` y no sirven como migraciones completas para una base antigua. Si ya tienes datos, haz una copia antes de reemplazar o reimportar el esquema.
 
+En una base existente, ejecuta una sola vez `06_notificaciones_licencias.sql` para añadir el estado de lectura de la campana. No repitas el archivo si la columna `notificacion_leida_en` ya existe.
+
 ## Tablas principales
 
 | Área | Tablas | Para qué se usan |
@@ -21,7 +23,7 @@ Los scripts usan `CREATE TABLE IF NOT EXISTS` y no sirven como migraciones compl
 | Promociones | `promociones`, `productos_promociones` | Ofertas aplicadas por producto, con el límite de descuento validado en la aplicación. |
 | Pedidos | `pedidos`, `detalle_pedido`, `pagos_simulados` | Cabecera, copia de precios/cantidades y resultado de pago ficticio. |
 | Puntos y ruleta | `movimientos_puntos`, `recompensas`, `giros_ruleta`, `canjes_recompensas` | Saldo e historial de puntos, sorteos y códigos de premios. |
-| Licencias | `codigos_licencia_digital` | Inventario previsto para códigos ficticios de licencias. |
+| Licencias | `codigos_licencia_digital` | Códigos ficticios asignados automáticamente al aprobar una compra; la lectura de cada aviso se registra en la misma tabla. |
 
 ## Datos de ejemplo
 
@@ -39,6 +41,7 @@ El directorio `archive/` conserva scripts históricos que no hacen parte de la i
 - Los giros, puntos y canjes se guardan en tablas transaccionales.
 - Un pago simulado aprobado descuenta existencias; un pago rechazado no las cambia.
 - Un pedido de prueba se registra en `pedidos`, `detalle_pedido` y `pagos_simulados`.
+- En pagos aprobados, la aplicación asigna o genera un código ficticio por unidad de licencia y lo muestra al comprador en la campana tras cinco segundos, además de conservarlo en «Mis licencias».
 - El descuento de productos combinado con un cupón de ruleta tiene un tope de 50 % por producto.
 
 El modelo ER `.drawio` mencionado en versiones anteriores del documento no está incluido en esta carpeta actualmente.
