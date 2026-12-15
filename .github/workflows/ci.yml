@@ -1,0 +1,40 @@
+name: CI PixelLoot
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+
+      - name: Instalar dependencias
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Revisar estilo PHP
+        run: ./vendor/bin/phpcs --report=summary
+
+      - name: Iniciar Docker
+        run: docker compose up -d --build
+
+      - name: Ejecutar pruebas de compras
+        run: docker compose exec -T web php tests/verificar_compras.php
+
+      - name: Detener contenedores
+        if: always()
+        run: docker compose down -v

@@ -235,10 +235,7 @@ try {
         'pais' => 'Colombia',
     ];
 
-    foreach (
-        [['CLIENTE', $cliente], ['VENDEDOR comprando con su cuenta', $vendComp]]
-        as [$titulo, $comprador]
-    ) {
+    foreach ([['CLIENTE', $cliente], ['VENDEDOR comprando con su cuenta', $vendComp]] as [$titulo, $comprador]) {
         echo PHP_EOL . '== Comprador: ' . $titulo . ' ==' . PHP_EOL;
         $stockAntes = stockDe($pdo, $pFisico);
         $pedidosAntes = pedidosDe($pdo, $comprador['id']);
