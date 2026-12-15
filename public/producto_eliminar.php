@@ -1,4 +1,5 @@
 <?php
+
 // Oculta una publicación propia sin borrar su historial de pedidos ni licencias asociadas.
 require_once __DIR__ . '/../includes/acceso.php';
 require_once __DIR__ . '/../includes/validaciones.php';

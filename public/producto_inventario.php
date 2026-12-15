@@ -1,4 +1,5 @@
 <?php
+
 // Actualiza existencias solo de productos propios del vendedor autenticado.
 require_once __DIR__ . '/../includes/acceso.php';
 require_once __DIR__ . '/../includes/validaciones.php';

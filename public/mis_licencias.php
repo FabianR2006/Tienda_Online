@@ -33,14 +33,14 @@ abrirPaginaAuth('Mis licencias', true);
 
     <section class="account-section">
         <h2>Licencias compradas</h2>
-        <?php if ($errorDatos): ?>
+        <?php if ($errorDatos) : ?>
             <div class="auth-alert" role="alert">No pudimos cargar tus licencias en este momento. Inténtalo de nuevo más tarde.</div>
-        <?php elseif (!$licencias): ?>
+        <?php elseif (!$licencias) : ?>
             <div class="empty-state">Todavía no tienes licencias digitales disponibles. Después de una compra aprobada, pueden tardar unos segundos en aparecer.</div>
             <div class="auth-actions auth-actions--top"><a class="primary-button" href="index.php#catalogo">Ir al catálogo</a></div>
-        <?php else: ?>
+        <?php else : ?>
             <div class="roulette-codes-list">
-                <?php foreach ($licencias as $licencia): ?>
+                <?php foreach ($licencias as $licencia) : ?>
                     <article class="roulette-code-card" id="licencia-<?= (int) $licencia['id'] ?>">
                         <div>
                             <strong><?= e($licencia['nombre_producto_copia']) ?></strong>
@@ -56,7 +56,9 @@ abrirPaginaAuth('Mis licencias', true);
 
     <div class="auth-actions">
         <a class="secondary-button" href="mis_pedidos.php"><?= e(etiquetaCompras($usuario['rol'])) ?></a>
-        <?php if ($usuario['rol'] === 'vendedor'): ?><a class="secondary-button" href="vendedor.php">Panel de vendedor</a><?php endif; ?>
+        <?php if ($usuario['rol'] === 'vendedor') :
+            ?><a class="secondary-button" href="vendedor.php">Panel de vendedor</a><?php
+        endif; ?>
         <?php formularioCerrarSesion(); ?>
     </div>
 <?php

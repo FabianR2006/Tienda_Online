@@ -1,4 +1,5 @@
 <?php
+
 // Validaciones compartidas por las páginas de cuenta.
 const PATRON_NOMBRE = '/^[\p{L}\p{M}][\p{L}\p{M}\' .-]{1,79}$/u';
 const IDIOMAS = ['es' => 'Español', 'en' => 'English', 'pt' => 'Português'];

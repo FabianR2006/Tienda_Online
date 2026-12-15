@@ -163,7 +163,9 @@ abrirPaginaAuth('Editar producto', true);
     <div class="eyebrow">MI TIENDA</div>
     <h1>Editar <span>producto</span></h1>
     <p class="auth-lead">Actualiza la información de <b><?= e($producto['nombre']) ?></b>.</p>
-    <?php if ($errGeneral): ?><div class="auth-alert" role="alert"><?= e($errGeneral) ?></div><?php endif; ?>
+    <?php if ($errGeneral) :
+        ?><div class="auth-alert" role="alert"><?= e($errGeneral) ?></div><?php
+    endif; ?>
     <form class="seller-product-form" method="post" action="producto_editar.php?id=<?= (int) $productoId ?>" enctype="multipart/form-data" novalidate>
         <?= campoCsrf() ?>
         <input type="hidden" name="producto_id" value="<?= (int) $productoId ?>">
@@ -177,7 +179,7 @@ abrirPaginaAuth('Editar producto', true);
                 <label for="categoria_id">Categoría</label>
                 <select id="categoria_id" name="categoria_id" required<?= atributosError($errores, 'categoria_id') ?>>
                     <option value="">Selecciona una categoría</option>
-                    <?php foreach ($categorias as $categoria): ?>
+                    <?php foreach ($categorias as $categoria) : ?>
                         <option value="<?= (int) $categoria['id'] ?>"<?= $datos['categoria_id'] === (string) $categoria['id'] ? ' selected' : '' ?>><?= e($categoria['nombre']) ?></option>
                     <?php endforeach; ?>
                 </select>
@@ -210,7 +212,9 @@ abrirPaginaAuth('Editar producto', true);
             <?= errorCampo($errores, 'porcentaje_descuento') ?>
             <p class="field-hint">Máximo 50 %. El precio final se recalcula al guardar.</p>
         </div>
-        <?php if ($imagenActual): ?><div class="field"><label>Imagen actual</label><img class="seller-current-image" src="<?= e($imagenActual) ?>" alt="Imagen actual de <?= e($producto['nombre']) ?>"></div><?php endif; ?>
+        <?php if ($imagenActual) :
+            ?><div class="field"><label>Imagen actual</label><img class="seller-current-image" src="<?= e($imagenActual) ?>" alt="Imagen actual de <?= e($producto['nombre']) ?>"></div><?php
+        endif; ?>
         <div class="field">
             <label for="imagen">Subir imagen <span class="optional">(opcional)</span></label>
             <input id="imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp"<?= atributosError($errores, 'imagen') ?>>

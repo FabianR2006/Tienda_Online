@@ -1,4 +1,5 @@
 <?php
+
 // Activa o pausa una publicación propia, con control de propiedad y stock.
 require_once __DIR__ . '/../includes/acceso.php';
 require_once __DIR__ . '/../includes/validaciones.php';

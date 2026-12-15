@@ -1,4 +1,5 @@
 <?php
+
 // Registra un producto nuevo y lo asocia exclusivamente al vendedor autenticado.
 require_once __DIR__ . '/../includes/acceso.php';
 require_once __DIR__ . '/../includes/validaciones.php';

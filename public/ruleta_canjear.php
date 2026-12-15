@@ -1,4 +1,5 @@
 <?php
+
 // Valida que el código de descuento pertenezca al cliente y lo aplica a su próximo checkout.
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/validaciones.php';

@@ -116,14 +116,20 @@ abrirPaginaAuth('Finalizar compra', true, ['assets/checkout.js']);
     <h1>Revisa tu <span>pedido</span></h1>
     <p class="auth-lead">Confirma tu pedido de prueba. En este prototipo no se realiza ningún cobro real.</p>
 
-    <?php foreach ($vista['avisos'] as $aviso) { mostrarFlash(['tipo' => 'aviso', 'mensaje' => $aviso]); } ?>
-    <?php if ($errGeneral): ?><div class="auth-alert" role="alert"><?= e($errGeneral) ?></div><?php endif; ?>
-    <?php if ($alertaCupon): ?><div class="auth-alert" role="status"><?= e($alertaCupon) ?></div><?php endif; ?>
+    <?php foreach ($vista['avisos'] as $aviso) {
+        mostrarFlash(['tipo' => 'aviso', 'mensaje' => $aviso]);
+    } ?>
+    <?php if ($errGeneral) :
+        ?><div class="auth-alert" role="alert"><?= e($errGeneral) ?></div><?php
+    endif; ?>
+    <?php if ($alertaCupon) :
+        ?><div class="auth-alert" role="status"><?= e($alertaCupon) ?></div><?php
+    endif; ?>
 
-<?php if (!$vista['lineas']): ?>
+<?php if (!$vista['lineas']) : ?>
     <div class="empty-state">Tu carrito está vacío. Agrega productos desde la tienda para continuar.</div>
     <div class="auth-actions auth-actions--top"><a class="primary-button" href="index.php">Ir a la tienda</a></div>
-<?php else: ?>
+<?php else : ?>
     <form method="post" action="checkout.php" novalidate data-una-vez>
         <?= campoCsrf() ?>
         <input type="hidden" name="accion" value="confirmar">
@@ -136,9 +142,11 @@ abrirPaginaAuth('Finalizar compra', true, ['assets/checkout.js']);
                 <table class="account-table">
                     <thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Total</th></tr></thead>
                     <tbody>
-                    <?php foreach ($vista['lineas'] as $linea): ?>
+                    <?php foreach ($vista['lineas'] as $linea) : ?>
                         <tr>
-                            <td class="wrap"><?= e($linea['nombre']) ?><?php if ($linea['problema'] !== null): ?><span class="line-problem"><?= e($linea['problema']) ?></span><?php endif; ?></td>
+                            <td class="wrap"><?= e($linea['nombre']) ?><?php if ($linea['problema'] !== null) :
+                                ?><span class="line-problem"><?= e($linea['problema']) ?></span><?php
+                                             endif; ?></td>
                             <td class="num"><?= (int) $linea['cantidad'] ?></td>
                             <td class="num"><?= e(dinero($linea['precio'])) ?></td>
                             <td class="num"><?= e(dinero($linea['total_linea'])) ?></td>
@@ -149,19 +157,27 @@ abrirPaginaAuth('Finalizar compra', true, ['assets/checkout.js']);
             </div>
             <dl class="totales">
                 <div><dt>Subtotal</dt><dd><?= e(dinero($totales['subtotal'])) ?></dd></div>
-                <?php if ($totales['descuento'] > 0): ?><div><dt>Descuentos</dt><dd>−<?= e(dinero($totales['descuento'])) ?></dd></div><?php endif; ?>
+                <?php if ($totales['descuento'] > 0) :
+                    ?><div><dt>Descuentos</dt><dd>−<?= e(dinero($totales['descuento'])) ?></dd></div><?php
+                endif; ?>
                 <div><dt>Envío</dt><dd><?= !$totales['requiere_envio'] ? 'No aplica (entrega digital)' : ($totales['envio'] > 0 ? e(dinero($totales['envio'])) : 'Gratis') ?></dd></div>
                 <div class="total-final"><dt>Total</dt><dd><?= e(dinero($totales['total'])) ?></dd></div>
             </dl>
-            <?php if ($cuponRuleta && $cuponRuleta['tipo_recompensa'] === 'descuento'): ?><p class="field-hint">Cupón aplicado: <b><?= e($cuponRuleta['nombre']) ?></b> (<?= e(number_format($porcentajeCupon, 0, ',', '.')) ?> % adicional, máximo combinado del 50 % por producto).</p><?php elseif ($cuponRuleta && $cuponRuleta['tipo_recompensa'] === 'envio_gratis' && $totales['requiere_envio']): ?><p class="field-hint">Cupón aplicado: <b><?= e($cuponRuleta['nombre']) ?></b>. El envío de periféricos será gratis.</p><?php elseif ($cuponRuleta && $cuponRuleta['tipo_recompensa'] === 'envio_gratis'): ?><p class="field-hint">Tu pedido solo contiene licencias digitales; no necesita envío y el código quedará disponible para otro pedido con periféricos.</p><?php endif; ?>
-            <?php if ($totales['requiere_envio'] && !$envioGratisCupon): ?>
+            <?php if ($cuponRuleta && $cuponRuleta['tipo_recompensa'] === 'descuento') :
+                ?><p class="field-hint">Cupón aplicado: <b><?= e($cuponRuleta['nombre']) ?></b> (<?= e(number_format($porcentajeCupon, 0, ',', '.')) ?> % adicional, máximo combinado del 50 % por producto).</p><?php
+            elseif ($cuponRuleta && $cuponRuleta['tipo_recompensa'] === 'envio_gratis' && $totales['requiere_envio']) :
+                ?><p class="field-hint">Cupón aplicado: <b><?= e($cuponRuleta['nombre']) ?></b>. El envío de periféricos será gratis.</p><?php
+            elseif ($cuponRuleta && $cuponRuleta['tipo_recompensa'] === 'envio_gratis') :
+                ?><p class="field-hint">Tu pedido solo contiene licencias digitales; no necesita envío y el código quedará disponible para otro pedido con periféricos.</p><?php
+            endif; ?>
+            <?php if ($totales['requiere_envio'] && !$envioGratisCupon) : ?>
                 <p class="field-hint">El envío cuesta <?= e(dinero(ENVIO_COSTO)) ?>. Solo queda gratis al aplicar un cupón de envío gratis de la ruleta.</p>
             <?php endif; ?>
         </section>
 
         <section class="account-section">
             <h2>2. Datos de envío</h2>
-        <?php if ($totales['requiere_envio']): ?>
+        <?php if ($totales['requiere_envio']) : ?>
             <div class="field">
                 <label for="nombre_destinatario">Nombre de quien recibe</label>
                 <input id="nombre_destinatario" name="nombre_destinatario" type="text" maxlength="160" autocomplete="name" required value="<?= e($envio['nombre_destinatario'] ?? '') ?>"<?= atributosError($errEnvio, 'nombre_destinatario') ?>>
@@ -201,7 +217,7 @@ abrirPaginaAuth('Finalizar compra', true, ['assets/checkout.js']);
                     <?= errorCampo($errEnvio, 'pais') ?>
                 </div>
             </div>
-        <?php else: ?>
+        <?php else : ?>
             <div class="empty-state">Tu pedido solo tiene licencias digitales, así que no necesitas dirección de envío. Si el pago se aprueba, los códigos aparecerán en tus notificaciones y en «Mis licencias».</div>
         <?php endif; ?>
         </section>

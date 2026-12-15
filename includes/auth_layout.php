@@ -69,18 +69,22 @@ function abrirPaginaAuth(string $titulo, bool $ancha = false, array $scripts = [
     <link rel="stylesheet" href="<?= recurso('assets/styles.css') ?>">
     <link rel="stylesheet" href="<?= recurso('assets/auth.css') ?>">
     <link rel="stylesheet" href="<?= recurso('assets/readability.css') ?>">
-<?php foreach ($scripts as $script): ?>
+    <?php foreach ($scripts as $script) : ?>
     <script src="<?= e(recurso($script)) ?>" defer></script>
-<?php endforeach; ?>
+    <?php endforeach; ?>
 </head>
 <body class="auth-page">
 <header class="auth-top">
     <a class="brand" href="index.php" aria-label="PixelLoot inicio"><span class="brand-mark">P</span><span>pixel<span class="brand-accent">loot</span><small>LEVEL UP YOUR GEAR</small></span></a>
-    <?php if ($cuenta): navegacionCuenta($cuenta); else: ?><a class="auth-back" href="index.php">← Volver a la tienda</a><?php endif; ?>
+    <?php if ($cuenta) :
+        navegacionCuenta($cuenta);
+    else :
+        ?><a class="auth-back" href="index.php">← Volver a la tienda</a><?php
+    endif; ?>
 </header>
 <main class="auth-main">
 <section class="auth-card<?= $ancha ? ' auth-card--wide' : '' ?>">
-<?php
+    <?php
 }
 
 function cerrarPaginaAuth(): void
@@ -90,7 +94,7 @@ function cerrarPaginaAuth(): void
 </main>
 </body>
 </html>
-<?php
+    <?php
 }
 
 // Botón de cerrar sesión (formulario POST con token CSRF).

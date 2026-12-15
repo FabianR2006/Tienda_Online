@@ -1,4 +1,5 @@
 <?php
+
 // El vendedor confirma únicamente sus líneas; sus puntos se acreditan en ese momento.
 // El estado global del pedido se finaliza cuando todos los vendedores completen sus artículos.
 require_once __DIR__ . '/../includes/acceso.php';

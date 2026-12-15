@@ -127,11 +127,11 @@ abrirPaginaAuth('Panel de vendedor', true, ['assets/auth.js']);
             <div><h2>Publicar producto</h2><p class="field-hint">Completa la información para preparar una publicación.</p></div>
             <span class="seller-draft-badge">Formulario inicial</span>
         </div>
-        <?php if ($errorCategorias): ?>
+        <?php if ($errorCategorias) : ?>
             <div class="auth-alert" role="alert">No pudimos cargar las categorías. Inténtalo de nuevo más tarde.</div>
-        <?php elseif (!$categorias): ?>
+        <?php elseif (!$categorias) : ?>
             <div class="empty-state">Aún no hay categorías disponibles para clasificar productos.</div>
-        <?php else: ?>
+        <?php else : ?>
             <form class="seller-product-form" method="post" action="producto_guardar.php" enctype="multipart/form-data" aria-describedby="seller-form-note">
                 <?= campoCsrf() ?>
                 <div class="field-row">
@@ -143,7 +143,7 @@ abrirPaginaAuth('Panel de vendedor', true, ['assets/auth.js']);
                         <label for="producto_categoria">Categoría</label>
                         <select id="producto_categoria" name="categoria_id" required>
                             <option value="">Selecciona una categoría</option>
-                            <?php foreach ($categorias as $categoria): ?>
+                            <?php foreach ($categorias as $categoria) : ?>
                                 <option value="<?= (int) $categoria['id'] ?>"><?= e($categoria['nombre']) ?></option>
                             <?php endforeach; ?>
                         </select>
@@ -198,9 +198,9 @@ abrirPaginaAuth('Panel de vendedor', true, ['assets/auth.js']);
         <div class="seller-section-heading" id="mis-productos">
             <div><h2>Mis productos</h2><p class="field-hint">Consulta y filtra las publicaciones de tu tienda.</p></div>
         </div>
-        <?php if ($errorDatos): ?>
+        <?php if ($errorDatos) : ?>
             <div class="auth-alert" role="alert">No pudimos cargar tus productos en este momento.</div>
-        <?php else: ?>
+        <?php else : ?>
             <form class="seller-product-filters" method="get" action="vendedor.php#mis-productos">
                 <label class="field seller-search-field" for="buscar_producto">Buscar
                     <input id="buscar_producto" name="buscar" type="search" maxlength="100" value="<?= e($buscarProducto) ?>" placeholder="Nombre o categoría">
@@ -208,32 +208,36 @@ abrirPaginaAuth('Panel de vendedor', true, ['assets/auth.js']);
                 <label class="field seller-state-field" for="filtro_estado">Estado
                     <select id="filtro_estado" name="estado">
                         <option value="">Todos</option>
-                        <?php foreach (ESTADOS_PRODUCTO as $codigoEstado => $nombreEstado): ?>
+                        <?php foreach (ESTADOS_PRODUCTO as $codigoEstado => $nombreEstado) : ?>
                             <option value="<?= e($codigoEstado) ?>"<?= $estadoFiltro === $codigoEstado ? ' selected' : '' ?>><?= e($nombreEstado) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
                 <button type="submit" class="secondary-button">Filtrar</button>
-                <?php if ($buscarProducto !== '' || $estadoFiltro !== ''): ?><a class="seller-clear-filter" href="vendedor.php#mis-productos">Limpiar</a><?php endif; ?>
+                <?php if ($buscarProducto !== '' || $estadoFiltro !== '') :
+                    ?><a class="seller-clear-filter" href="vendedor.php#mis-productos">Limpiar</a><?php
+                endif; ?>
             </form>
-        <?php if (!$productos && !$todosProductos): ?>
+            <?php if (!$productos && !$todosProductos) : ?>
             <div class="empty-state">Aún no tienes productos registrados. Usa el formulario de arriba para preparar tu primera publicación.</div>
-        <?php elseif (!$productos): ?>
+            <?php elseif (!$productos) : ?>
             <div class="empty-state">No hay productos que coincidan con esos filtros. Prueba otra búsqueda o limpia los filtros.</div>
-        <?php else: ?>
+            <?php else : ?>
             <div class="account-table-wrap">
                 <table class="account-table">
                     <thead><tr><th>Producto</th><th>Categoría</th><th>Tipo</th><th>Precio</th><th>Existencias</th><th>Estado</th><th>Acciones</th></tr></thead>
                     <tbody>
-                    <?php foreach ($productos as $p): ?>
+                    <?php foreach ($productos as $p) : ?>
                         <tr>
-                            <td><span class="seller-product-name"><?php $imagenProducto = rutaImagenProductoSegura($p['ruta_imagen'] ?? null); ?><?php if ($imagenProducto): ?><img src="<?= e($imagenProducto) ?>" alt="" loading="lazy"><?php endif; ?><span><?= e($p['nombre']) ?></span></span></td>
+                            <td><span class="seller-product-name"><?php $imagenProducto = rutaImagenProductoSegura($p['ruta_imagen'] ?? null); ?><?php if ($imagenProducto) :
+                                ?><img src="<?= e($imagenProducto) ?>" alt="" loading="lazy"><?php
+                                                                  endif; ?><span><?= e($p['nombre']) ?></span></span></td>
                             <td><?= e($p['categoria']) ?></td>
                             <td><?= $p['tipo_producto'] === 'licencia_digital' ? 'Licencia digital' : 'Periférico' ?></td>
                             <td>
-                                <?php if ((float) $p['porcentaje_descuento'] > 0): ?>
+                                <?php if ((float) $p['porcentaje_descuento'] > 0) : ?>
                                     <span class="seller-price"><del>$<?= e(number_format((float) $p['precio_original'], 0, ',', '.')) ?></del><strong>$<?= e(number_format((float) $p['precio'], 0, ',', '.')) ?></strong><small>-<?= e(number_format((float) $p['porcentaje_descuento'], 2, ',', '.')) ?> %</small></span>
-                                <?php else: ?>
+                                <?php else : ?>
                                     $<?= e(number_format((float) $p['precio'], 0, ',', '.')) ?>
                                 <?php endif; ?>
                             </td>
@@ -268,23 +272,23 @@ abrirPaginaAuth('Panel de vendedor', true, ['assets/auth.js']);
                     </tbody>
                 </table>
             </div>
-        <?php endif; ?>
+            <?php endif; ?>
         <?php endif; ?>
     </section>
 
     <section class="account-section" id="ventas">
         <h2>Mis ventas</h2>
         <p class="field-hint">Productos vendidos por ti y su estado de entrega. Cada vendedor solo ve las líneas de sus productos. Tus compras aparecen en <a href="mis_pedidos.php">Mis compras</a>.</p>
-        <?php if ($errorPedidos): ?>
+        <?php if ($errorPedidos) : ?>
             <div class="auth-alert" role="alert"><?= $errorPedidos === 'migracion' ? 'La base de datos está desactualizada para las entregas por vendedor. En phpMyAdmin ejecuta una sola vez database/03_entregas_por_vendedor.sql.' : 'No pudimos cargar tus pedidos en este momento. Revisa la conexión con MySQL.' ?></div>
-        <?php elseif (!$pedidosVentas): ?>
+        <?php elseif (!$pedidosVentas) : ?>
             <div class="empty-state">Todavía no tienes ventas registradas.</div>
-        <?php else: ?>
+        <?php else : ?>
             <div class="account-table-wrap">
                 <table class="account-table">
             <thead><tr><th>Pedido</th><th>Fecha</th><th>Tus productos vendidos</th><th>Estado</th><th>Acción</th></tr></thead>
                     <tbody>
-                    <?php foreach ($pedidosVentas as $p): ?>
+                    <?php foreach ($pedidosVentas as $p) : ?>
                         <?php
                         $lineasPendientes = array_values(array_filter($p['lineas'], static fn (array $linea): bool => $linea['estado_entrega'] === 'pendiente'));
                         $hayFisicosPendientes = count(array_filter($lineasPendientes, static fn (array $linea): bool => $linea['tipo'] === 'periferico')) > 0;
@@ -293,23 +297,23 @@ abrirPaginaAuth('Panel de vendedor', true, ['assets/auth.js']);
                             <td>#<?= (int) $p['id'] ?></td>
                             <td><?= e(date('d/m/Y', strtotime($p['creado_en']))) ?></td>
                             <td class="wrap"><ul class="seller-sale-lines">
-                                <?php foreach ($p['lineas'] as $linea): ?>
+                                <?php foreach ($p['lineas'] as $linea) : ?>
                                     <li><b><?= e($linea['nombre']) ?></b> × <?= (int) $linea['cantidad'] ?></li>
                                 <?php endforeach; ?>
                             </ul></td>
                             <td><ul class="seller-sale-lines">
-                                <?php foreach ($p['lineas'] as $linea): ?>
+                                <?php foreach ($p['lineas'] as $linea) : ?>
                                     <li><span class="seller-product-status seller-product-status--<?= e($linea['estado_entrega']) ?>"><?= $linea['estado_entrega'] === 'entregado' ? 'Entregado' : ($linea['estado_entrega'] === 'canjeado' ? 'Canjeado' : 'Pendiente') ?></span></li>
                                 <?php endforeach; ?>
                             </ul></td>
                             <td>
-                                <?php if ($lineasPendientes): ?>
+                                <?php if ($lineasPendientes) : ?>
                                     <form method="post" action="entrega.php">
                                         <?= campoCsrf() ?>
                                         <input type="hidden" name="pedido_id" value="<?= (int) $p['id'] ?>">
                                         <button type="submit" class="table-action"><?= $hayFisicosPendientes ? 'Confirmar mis entregas' : 'Confirmar mis canjes' ?></button>
                                     </form>
-                                <?php else: ?>
+                                <?php else : ?>
                                     <span class="field-hint">Sin acciones pendientes</span>
                                 <?php endif; ?>
                             </td>

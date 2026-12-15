@@ -1,4 +1,5 @@
 <?php
+
 // Entrega automatizada y notificaciones de licencias ficticias para el prototipo universitario.
 
 function codigoLicenciaFicticio(): string
