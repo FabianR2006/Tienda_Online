@@ -1,0 +1,38 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-pixel_loot}
+      DB_USER: ${DB_USER:-pixel_loot}
+      DB_PASS: ${DB_PASS:-pixel_loot_local}
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-pixel_loot}
+      MYSQL_USER: ${DB_USER:-pixel_loot}
+      MYSQL_PASSWORD: ${DB_PASS:-pixel_loot_local}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS:-root_local_only}
+    ports:
+      - "3307:3306"
+    volumes:
+      - pixel_loot_db:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pixel_loot_db:

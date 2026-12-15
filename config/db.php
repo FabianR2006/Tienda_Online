@@ -1,16 +1,15 @@
 <?php
 // Conexión a MySQL/MariaDB (XAMPP) con PDO.
-// Los valores por defecto son los de XAMPP: usuario root y sin contraseña.
-// Si tu equipo usa otros datos, crea config/db.local.php (no se sube al repositorio)
-// y define allí las constantes que cambien, por ejemplo: define('DB_PASS', 'mi_clave');
-if (is_file(__DIR__ . '/db.local.php')) {
+// En Docker se usan variables de entorno. En XAMPP, cada equipo puede crear
+// config/db.local.php (ignorado por Git) para definir sus propios valores.
+if (getenv('DB_HOST') === false && is_file(__DIR__ . '/db.local.php')) {
     require __DIR__ . '/db.local.php';
 }
-defined('DB_HOST') || define('DB_HOST', '127.0.0.1');
-defined('DB_PORT') || define('DB_PORT', '3306');
-defined('DB_NAME') || define('DB_NAME', 'pixel_loot');
-defined('DB_USER') || define('DB_USER', 'root');
-defined('DB_PASS') || define('DB_PASS', '');
+defined('DB_HOST') || define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
+defined('DB_PORT') || define('DB_PORT', getenv('DB_PORT') ?: '3306');
+defined('DB_NAME') || define('DB_NAME', getenv('DB_NAME') ?: 'pixel_loot');
+defined('DB_USER') || define('DB_USER', getenv('DB_USER') ?: 'root');
+defined('DB_PASS') || define('DB_PASS', getenv('DB_PASS') ?: '');
 
 function conectar(): PDO
 {

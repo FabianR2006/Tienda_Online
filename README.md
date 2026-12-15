@@ -58,6 +58,20 @@ Si ya tienes una base de datos de una versión anterior, ejecuta una sola vez y 
 
 El archivo `database/archive/limpieza_tablas_ingles_NO_EJECUTAR.sql` se conserva únicamente como referencia histórica: elimina tablas antiguas y no forma parte de la instalación.
 
+## Desarrollo con Docker Compose
+
+Requisitos: Docker Desktop instalado y ejecutándose en Windows con WSL 2 habilitado.
+
+1. Abre PowerShell en la carpeta raíz del repositorio, donde están `compose.yaml` y `Dockerfile`.
+2. Inicia los servicios con `docker compose up --build`.
+3. Abre `http://localhost:8080`.
+
+Compose inicia Apache con PHP 8.2 y la extensión PDO MySQL, además de MySQL 8. La primera vez inicializa la base automáticamente usando `database/schema.sql`; los datos permanecen en el volumen `pixel_loot_db` entre reinicios. Las imágenes que se suban durante el desarrollo quedan en la carpeta local `public/uploads/productos`.
+
+Para detener los servicios, presiona `Ctrl+C` en la terminal y ejecuta `docker compose down`. Este comando conserva la base. No ejecutes `docker compose down -v` salvo que quieras borrar permanentemente el volumen y todos los datos locales de Docker. XAMPP puede seguir usándose aparte: Docker publica la web en el puerto 8080 y MySQL en el 3307 para no ocupar los puertos usuales de XAMPP.
+
+Las credenciales de Compose son únicamente para desarrollo local. No las reutilices en un despliegue público.
+
 ## Verificar el checkout
 
 `tests/verificar_compras.php` comprueba, con una cuenta de cliente y una de vendedor, que una compra aprobada registre el pedido (con su detalle, pago y dirección) y descuente existencias, y que una rechazada no las descuente ni dé puntos. También prueba el límite de existencias, la regla de «no comprar tus propios productos» y que los puntos se acrediten solo tras la entrega. Usa datos temporales y los borra al terminar.
