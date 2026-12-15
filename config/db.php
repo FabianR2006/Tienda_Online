@@ -1,4 +1,5 @@
 <?php
+
 // Conexión a MySQL/MariaDB (XAMPP) con PDO.
 // En Docker se usan variables de entorno. En XAMPP, cada equipo puede crear
 // config/db.local.php (ignorado por Git) para definir sus propios valores.

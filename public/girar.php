@@ -1,4 +1,5 @@
 <?php
+
 // Endpoint de la ruleta: recibe un POST (con token CSRF) y responde en JSON.
 // Solo pueden girar cuentas activas que compran (cliente o vendedor); el costo y el premio se deciden aquí, nunca en el navegador.
 require_once __DIR__ . '/../includes/auth.php';

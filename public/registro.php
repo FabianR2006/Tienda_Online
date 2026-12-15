@@ -81,12 +81,14 @@ abrirPaginaAuth('Crear cuenta', false, ['assets/auth.js']);
 if ($usuario) {
     panelSesionActiva($usuario);
 } else {
-?>
+    ?>
     <div class="eyebrow">ÚNETE A LA COMUNIDAD</div>
     <h1>Crea tu <span>cuenta</span></h1>
     <p class="auth-lead">Compra, gana puntos o publica tus propios productos.</p>
 
-    <?php if (isset($errores['general'])): ?><div class="auth-alert" role="alert"><?= e($errores['general']) ?></div><?php endif; ?>
+    <?php if (isset($errores['general'])) :
+        ?><div class="auth-alert" role="alert"><?= e($errores['general']) ?></div><?php
+    endif; ?>
 
     <form method="post" action="registro.php" novalidate>
         <?= campoCsrf() ?>
@@ -145,6 +147,6 @@ if ($usuario) {
     </form>
 
     <p class="auth-switch">¿Ya tienes cuenta? <a href="login.php">Inicia sesión</a></p>
-<?php
+    <?php
 }
 cerrarPaginaAuth();

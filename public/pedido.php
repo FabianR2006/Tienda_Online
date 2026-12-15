@@ -89,13 +89,17 @@ abrirPaginaAuth('Pedido #' . $pedido['id'], true, ['assets/checkout.js']);
     <div class="eyebrow">CONFIRMACIÓN DE PEDIDO</div>
     <h1>Pedido <span>#<?= (int) $pedido['id'] ?></span></h1>
 
-    <?php if ($aprobado): ?>
+    <?php if ($aprobado) : ?>
         <div class="auth-alert auth-alert--ok" role="status"><b>¡Pago aprobado!</b> Tu pedido de prueba quedó registrado en tu cuenta.</div>
-        <?php if ($codigoCanjeadoEnEstePedido): ?><div class="auth-alert auth-alert--ok" role="status"><b>Código canjeado correctamente.</b> El beneficio de la ruleta se aplicó a este pedido.</div><?php endif; ?>
-    <?php else: ?>
+        <?php if ($codigoCanjeadoEnEstePedido) :
+            ?><div class="auth-alert auth-alert--ok" role="status"><b>Código canjeado correctamente.</b> El beneficio de la ruleta se aplicó a este pedido.</div><?php
+        endif; ?>
+    <?php else : ?>
         <div class="auth-alert" role="alert"><b>El pago simulado fue rechazado.</b> No se realizó ningún cobro y tu carrito sigue intacto, así que puedes intentarlo de nuevo.</div>
     <?php endif; ?>
-    <?php if ($vaciarCarrito): ?><span data-vaciar-carrito hidden></span><?php endif; ?>
+    <?php if ($vaciarCarrito) :
+        ?><span data-vaciar-carrito hidden></span><?php
+    endif; ?>
 
     <p class="meta-line">
         <em class="role-badge"><?= e(ESTADOS_PEDIDO[$pedido['estado_pedido']] ?? $pedido['estado_pedido']) ?></em>
@@ -108,7 +112,7 @@ abrirPaginaAuth('Pedido #' . $pedido['id'], true, ['assets/checkout.js']);
             <table class="account-table">
                 <thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Total</th></tr></thead>
                 <tbody>
-                <?php foreach ($lineas as $linea): ?>
+                <?php foreach ($lineas as $linea) : ?>
                     <tr>
                         <td class="wrap"><?= e($linea['nombre_producto_copia']) ?></td>
                         <td class="num"><?= (int) $linea['cantidad'] ?></td>
@@ -121,7 +125,9 @@ abrirPaginaAuth('Pedido #' . $pedido['id'], true, ['assets/checkout.js']);
         </div>
         <dl class="totales">
             <div><dt>Subtotal</dt><dd><?= e(dinero((float) $pedido['subtotal'])) ?></dd></div>
-            <?php if ((float) $pedido['descuento_total'] > 0): ?><div><dt>Descuentos</dt><dd>−<?= e(dinero((float) $pedido['descuento_total'])) ?></dd></div><?php endif; ?>
+            <?php if ((float) $pedido['descuento_total'] > 0) :
+                ?><div><dt>Descuentos</dt><dd>−<?= e(dinero((float) $pedido['descuento_total'])) ?></dd></div><?php
+            endif; ?>
             <div><dt>Envío</dt><dd><?= (float) $pedido['costo_envio'] > 0 ? e(dinero((float) $pedido['costo_envio'])) : ($pedido['direccion_envio_copia'] === null ? 'No aplica' : 'Gratis') ?></dd></div>
             <div class="total-final"><dt>Total</dt><dd><?= e(dinero((float) $pedido['total'])) ?></dd></div>
         </dl>
@@ -131,7 +137,9 @@ abrirPaginaAuth('Pedido #' . $pedido['id'], true, ['assets/checkout.js']);
         <h2>Pago simulado</h2>
         <dl class="datos-pedido">
             <div><dt>Resultado</dt><dd><span class="pill <?= $aprobado ? 'pill--ok' : 'pill--mal' ?>"><?= e(ESTADOS_PAGO[$pedido['estado_pago']] ?? $pedido['estado_pago']) ?></span></dd></div>
-            <?php if ($pago): ?><div><dt>Referencia</dt><dd><?= e((string) $pago['codigo_referencia']) ?></dd></div><?php endif; ?>
+            <?php if ($pago) :
+                ?><div><dt>Referencia</dt><dd><?= e((string) $pago['codigo_referencia']) ?></dd></div><?php
+            endif; ?>
             <div><dt>Método</dt><dd>Simulado (sin cobro real)</dd></div>
         </dl>
     </section>
@@ -141,7 +149,7 @@ abrirPaginaAuth('Pedido #' . $pedido['id'], true, ['assets/checkout.js']);
         <p class="auth-lead"><?= $pedido['direccion_envio_copia'] !== null ? e($pedido['direccion_envio_copia']) : 'Entrega digital disponible en esta aplicación.' ?></p>
     </section>
 
-    <?php if ($mostrarAvisoLicencia && $licenciasPedido): ?>
+    <?php if ($mostrarAvisoLicencia && $licenciasPedido) : ?>
         <section class="account-section" aria-labelledby="licencias-pedido-titulo">
             <h2 id="licencias-pedido-titulo">Entrega digital</h2>
             <div class="auth-alert auth-alert--ok" role="status"><?= $licenciasPedido === 1 ? 'El código de tu licencia' : 'Los códigos de tus licencias' ?> aparecerá<?= $licenciasPedido === 1 ? '' : 'n' ?> en la campana de notificaciones en 5 segundos. Después podrás consultarlo<?= $licenciasPedido === 1 ? '' : 's' ?> en <a href="mis_licencias.php">Mis licencias</a>.</div>
@@ -149,7 +157,9 @@ abrirPaginaAuth('Pedido #' . $pedido['id'], true, ['assets/checkout.js']);
     <?php endif; ?>
 
     <div class="auth-actions">
-        <?php if (!$aprobado): ?><a class="primary-button" href="checkout.php">Intentar de nuevo</a><?php endif; ?>
+        <?php if (!$aprobado) :
+            ?><a class="primary-button" href="checkout.php">Intentar de nuevo</a><?php
+        endif; ?>
         <a class="secondary-button" href="index.php">Seguir comprando</a>
         <a class="secondary-button" href="mis_pedidos.php"><?= e(etiquetaCompras($usuario['rol'])) ?></a>
     </div>

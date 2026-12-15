@@ -54,13 +54,15 @@ abrirPaginaAuth('Iniciar sesión', false, ['assets/auth.js']);
 if ($usuario) {
     panelSesionActiva($usuario);
 } else {
-?>
+    ?>
     <div class="eyebrow">BIENVENIDO DE VUELTA</div>
     <h1>Inicia <span>sesión</span></h1>
     <p class="auth-lead">Entra a tu cuenta de cliente o vendedor.</p>
 
     <?php mostrarFlash($aviso); ?>
-    <?php if (isset($errores['general'])): ?><div class="auth-alert" role="alert"><?= e($errores['general']) ?></div><?php endif; ?>
+    <?php if (isset($errores['general'])) :
+        ?><div class="auth-alert" role="alert"><?= e($errores['general']) ?></div><?php
+    endif; ?>
 
     <form method="post" action="login.php" novalidate>
         <?= campoCsrf() ?>
@@ -80,6 +82,6 @@ if ($usuario) {
     </form>
 
     <p class="auth-switch">¿Aún no tienes cuenta? <a href="registro.php">Regístrate</a></p>
-<?php
+    <?php
 }
 cerrarPaginaAuth();

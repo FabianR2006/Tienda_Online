@@ -1,4 +1,5 @@
 <?php
+
 // Control de acceso: exige sesión iniciada y, si se pide, un tipo de usuario (rol).
 // El permiso se comprueba SIEMPRE en el servidor, volviendo a leer la cuenta en la base de datos.
 require_once __DIR__ . '/auth_layout.php';

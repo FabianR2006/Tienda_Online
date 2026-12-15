@@ -1,4 +1,5 @@
 <?php
+
 // Compra de prueba: lee el carrito, calcula los totales con los precios de la base de datos
 // y registra el pedido (pedidos, detalle_pedido y pagos_simulados) dentro de una transacción.
 require_once __DIR__ . '/../config/db.php';

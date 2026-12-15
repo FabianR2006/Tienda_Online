@@ -1,4 +1,5 @@
 <?php
+
 // Verificacion automatica de la compra simulada con cuentas de CLIENTE y de VENDEDOR.
 //
 // Uso (con MySQL encendido en XAMPP), desde la carpeta del proyecto:
@@ -143,16 +144,24 @@ try {
         $pago    = obtenerFila($pdo, 'SELECT * FROM pagos_simulados WHERE pedido_id = :id', [':id' => $aprobado['id']]);
         $stockTras = stockDe($pdo, $pFisico);
 
-        comprobar('Pago aprobado: el pedido queda registrado como pagado y a nombre del comprador',
+        comprobar(
+            'Pago aprobado: el pedido queda registrado como pagado y a nombre del comprador',
             $aprobado['aprobado'] === true && $pedido !== null && $pedido['estado_pedido'] === 'pagado'
-            && $pedido['estado_pago'] === 'aprobado' && (int) $pedido['usuario_id'] === $comprador['id']);
-        comprobar('El detalle guarda producto, cantidad y precio al momento de la compra',
+            && $pedido['estado_pago'] === 'aprobado' && (int) $pedido['usuario_id'] === $comprador['id']
+        );
+        comprobar(
+            'El detalle guarda producto, cantidad y precio al momento de la compra',
             $detalle !== null && (int) $detalle['cantidad'] === 2 && iguales((float) $detalle['precio_unitario'], 100000)
-            && iguales((float) $detalle['total_linea'], 200000) && (int) $detalle['vendedor_id'] === $duenio['id']);
-        comprobar('El total es 200.000 + 12.000 de envio',
-            $pedido !== null && iguales((float) $pedido['total'], 212000) && iguales((float) $pedido['costo_envio'], (float) ENVIO_COSTO));
-        comprobar('El pago simulado queda aprobado, con referencia y monto',
-            $pago !== null && $pago['estado'] === 'aprobado' && strpos((string) $pago['codigo_referencia'], 'SIM-') === 0 && iguales((float) $pago['monto'], 212000));
+            && iguales((float) $detalle['total_linea'], 200000) && (int) $detalle['vendedor_id'] === $duenio['id']
+        );
+        comprobar(
+            'El total es 200.000 + 12.000 de envio',
+            $pedido !== null && iguales((float) $pedido['total'], 212000) && iguales((float) $pedido['costo_envio'], (float) ENVIO_COSTO)
+        );
+        comprobar(
+            'El pago simulado queda aprobado, con referencia y monto',
+            $pago !== null && $pago['estado'] === 'aprobado' && strpos((string) $pago['codigo_referencia'], 'SIM-') === 0 && iguales((float) $pago['monto'], 212000)
+        );
         comprobar('Las existencias bajan de ' . $stockAntes . ' a ' . ($stockAntes - 2), $stockTras === $stockAntes - 2, 'quedaron ' . $stockTras);
         comprobar('Se guarda la direccion de envio', $pedido !== null && $pedido['direccion_id'] !== null && $pedido['direccion_envio_copia'] !== null);
 
@@ -160,9 +169,11 @@ try {
         $rechazado = registrarPedido($pdo, $comprador, [$pFisico => 1], $envio, 'rechazado');
         $pedidoR = obtenerFila($pdo, 'SELECT * FROM pedidos WHERE id = :id', [':id' => $rechazado['id']]);
         $pagoR   = obtenerFila($pdo, 'SELECT * FROM pagos_simulados WHERE pedido_id = :id', [':id' => $rechazado['id']]);
-        comprobar('Pago rechazado: el pedido queda cancelado y el pago rechazado',
+        comprobar(
+            'Pago rechazado: el pedido queda cancelado y el pago rechazado',
             $rechazado['aprobado'] === false && $pedidoR !== null && $pedidoR['estado_pedido'] === 'cancelado'
-            && $pedidoR['estado_pago'] === 'rechazado' && $pagoR !== null && $pagoR['estado'] === 'rechazado');
+            && $pedidoR['estado_pago'] === 'rechazado' && $pagoR !== null && $pagoR['estado'] === 'rechazado'
+        );
         comprobar('Pago rechazado: NO descuenta existencias', stockDe($pdo, $pFisico) === $stockTras, 'quedaron ' . stockDe($pdo, $pFisico));
 
         // 3) Mas unidades de las que hay: debe fallar sin crear nada.
@@ -173,23 +184,32 @@ try {
         } catch (RuntimeException $ex) {
             $fallo = true;
         }
-        comprobar('Pedir mas unidades de las disponibles se rechaza y no crea pedido ni cambia el stock',
-            $fallo && pedidosDe($pdo, $comprador['id']) === $pedidosMedio && stockDe($pdo, $pFisico) === $stockTras);
+        comprobar(
+            'Pedir mas unidades de las disponibles se rechaza y no crea pedido ni cambia el stock',
+            $fallo && pedidosDe($pdo, $comprador['id']) === $pedidosMedio && stockDe($pdo, $pFisico) === $stockTras
+        );
         comprobar('En total se registraron 2 pedidos nuevos (aprobado y rechazado)', $pedidosMedio === $pedidosAntes + 2);
 
         // 4) Puntos: solo despues de entregar el artículo, sin sumar el costo del envío.
         comprobar('Antes de la entrega no hay puntos', saldoPuntos($pdo, $comprador['id']) === 0);
-        comprobar('Un pedido con pago rechazado nunca da puntos',
-            acreditarPuntosPedido($pdo, $rechazado['id']) === 0 && saldoPuntos($pdo, $comprador['id']) === 0);
+        comprobar(
+            'Un pedido con pago rechazado nunca da puntos',
+            acreditarPuntosPedido($pdo, $rechazado['id']) === 0 && saldoPuntos($pdo, $comprador['id']) === 0
+        );
         // Misma operacion que hace public/entrega.php cuando el vendedor dueno del producto marca la entrega.
         $pdo->prepare("UPDATE detalle_pedido SET estado_entrega = 'entregado', procesado_en = NOW() WHERE pedido_id = :id")
             ->execute([':id' => $aprobado['id']]);
         $pdo->prepare("UPDATE pedidos SET estado_pedido = 'entregado' WHERE id = :id")->execute([':id' => $aprobado['id']]);
         $puntos = acreditarPuntosPedido($pdo, $aprobado['id']);
-        comprobar('Tras la entrega, el comprador recibe 1 punto por cada $1.000 del valor de los artículos (200 puntos)',
-            $puntos === 200 && saldoPuntos($pdo, $comprador['id']) === 200, 'recibio ' . $puntos);
-        comprobar('Acreditar dos veces el mismo pedido no duplica los puntos',
-            acreditarPuntosPedido($pdo, $aprobado['id']) === 0 && saldoPuntos($pdo, $comprador['id']) === 200);
+        comprobar(
+            'Tras la entrega, el comprador recibe 1 punto por cada $1.000 del valor de los artículos (200 puntos)',
+            $puntos === 200 && saldoPuntos($pdo, $comprador['id']) === 200,
+            'recibio ' . $puntos
+        );
+        comprobar(
+            'Acreditar dos veces el mismo pedido no duplica los puntos',
+            acreditarPuntosPedido($pdo, $aprobado['id']) === 0 && saldoPuntos($pdo, $comprador['id']) === 200
+        );
     }
 
     echo PHP_EOL . '== Reglas propias del vendedor ==' . PHP_EOL;

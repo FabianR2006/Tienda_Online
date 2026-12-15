@@ -1,4 +1,5 @@
 <?php
+
 // Consultas del catálogo. Convierte las filas de la base de datos al formato
 // que ya usan assets/app.js y favorites.js (id, name, category, price, ...),
 // así el frontend no necesita cambios.

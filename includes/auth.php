@@ -1,4 +1,5 @@
 <?php
+
 // Sesiones y funciones de seguridad para cuentas de cliente y vendedor.
 require_once __DIR__ . '/../config/db.php';
 
