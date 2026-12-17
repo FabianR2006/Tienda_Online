@@ -39,7 +39,9 @@ if (!$usuario && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     header('Location: ' . $volver);
                     exit;
                 }
-                $errores['general'] = 'Correo o contraseña incorrectos.';
+                if (!isset($errores['general'])) {
+                    $errores['general'] = 'Correo o contraseña incorrectos.';
+                }
             } catch (PDOException $ex) {
                 error_log('PixelLoot login: ' . $ex->getMessage());
                 $errores['general'] = 'No pudimos iniciar sesión en este momento. Inténtalo de nuevo más tarde.';
@@ -54,15 +56,13 @@ abrirPaginaAuth('Iniciar sesión', false, ['assets/auth.js']);
 if ($usuario) {
     panelSesionActiva($usuario);
 } else {
-    ?>
+?>
     <div class="eyebrow">BIENVENIDO DE VUELTA</div>
     <h1>Inicia <span>sesión</span></h1>
-    <p class="auth-lead">Entra a tu cuenta de cliente o vendedor.</p>
+    <p class="auth-lead">Entra a tu cuenta de cliente, vendedor o administrador.</p>
 
     <?php mostrarFlash($aviso); ?>
-    <?php if (isset($errores['general'])) :
-        ?><div class="auth-alert" role="alert"><?= e($errores['general']) ?></div><?php
-    endif; ?>
+    <?php if (isset($errores['general'])): ?><div class="auth-alert" role="alert"><?= e($errores['general']) ?></div><?php endif; ?>
 
     <form method="post" action="login.php" novalidate>
         <?= campoCsrf() ?>
@@ -82,6 +82,7 @@ if ($usuario) {
     </form>
 
     <p class="auth-switch">¿Aún no tienes cuenta? <a href="registro.php">Regístrate</a></p>
-    <?php
+    <div class="auth-actions auth-actions--top"><a class="secondary-button" href="index.php?explorar=1">Explorar la tienda como invitado</a></div>
+<?php
 }
 cerrarPaginaAuth();

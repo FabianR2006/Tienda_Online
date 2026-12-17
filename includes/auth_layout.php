@@ -2,7 +2,7 @@
 // Piezas de HTML compartidas por las páginas de cuenta (registro, login, perfil, paneles).
 require_once __DIR__ . '/auth.php';
 
-const NOMBRES_ROL = ['cliente' => 'Cliente', 'vendedor' => 'Vendedor'];
+const NOMBRES_ROL = ['cliente' => 'Cliente', 'vendedor' => 'Vendedor', 'admin' => 'Administrador'];
 
 function errorCampo(array $errores, string $campo): string
 {
@@ -31,6 +31,7 @@ function navegacionCuenta(array $usuario): void
         'checkout.php' => 'carrito', 'mis_pedidos.php' => 'compras', 'pedido.php' => 'compras',
         'mis_licencias.php' => 'licencias',
         'vendedor.php' => 'panel', 'producto_editar.php' => 'panel', 'perfil.php' => 'perfil',
+        'admin.php' => 'admin',
     ];
     $actual = $paginas[basename($_SERVER['SCRIPT_NAME'] ?? '')] ?? '';
 
@@ -40,8 +41,11 @@ function navegacionCuenta(array $usuario): void
         'compras'  => ['mis_pedidos.php', etiquetaCompras($usuario['rol'])],
         'licencias' => ['mis_licencias.php', 'Mis licencias'],
     ];
-    if ($usuario['rol'] === 'vendedor') {
+    if (in_array($usuario['rol'], ['vendedor', 'admin'], true)) {
         $enlaces['panel'] = ['vendedor.php', 'Panel de vendedor'];
+    }
+    if ($usuario['rol'] === 'admin') {
+        $enlaces['admin'] = ['admin.php', 'Panel de administrador'];
     }
     $enlaces['perfil'] = ['perfil.php', 'Mi perfil'];
 
@@ -69,22 +73,27 @@ function abrirPaginaAuth(string $titulo, bool $ancha = false, array $scripts = [
     <link rel="stylesheet" href="<?= recurso('assets/styles.css') ?>">
     <link rel="stylesheet" href="<?= recurso('assets/auth.css') ?>">
     <link rel="stylesheet" href="<?= recurso('assets/readability.css') ?>">
-    <?php foreach ($scripts as $script) : ?>
+    <script src="<?= recurso('assets/theme.js') ?>" defer></script>
+<?php foreach ($scripts as $script): ?>
     <script src="<?= e(recurso($script)) ?>" defer></script>
-    <?php endforeach; ?>
+<?php endforeach; ?>
 </head>
 <body class="auth-page">
 <header class="auth-top">
     <a class="brand" href="index.php" aria-label="PixelLoot inicio"><span class="brand-mark">P</span><span>pixel<span class="brand-accent">loot</span><small>LEVEL UP YOUR GEAR</small></span></a>
-    <?php if ($cuenta) :
-        navegacionCuenta($cuenta);
-    else :
-        ?><a class="auth-back" href="index.php">← Volver a la tienda</a><?php
-    endif; ?>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">☼ Tema claro</button>
+    <?php if ($cuenta): navegacionCuenta($cuenta); else: ?>
+        <?php $paginaCuenta = basename($_SERVER['SCRIPT_NAME'] ?? ''); ?>
+        <?php if ($paginaCuenta === 'registro.php'): ?>
+            <a class="auth-back" href="login.php">¿Ya tienes cuenta? Inicia sesión</a>
+        <?php else: ?>
+            <a class="auth-back" href="registro.php">¿No tienes cuenta? Regístrate</a>
+        <?php endif; ?>
+    <?php endif; ?>
 </header>
 <main class="auth-main">
 <section class="auth-card<?= $ancha ? ' auth-card--wide' : '' ?>">
-    <?php
+<?php
 }
 
 function cerrarPaginaAuth(): void
@@ -94,7 +103,7 @@ function cerrarPaginaAuth(): void
 </main>
 </body>
 </html>
-    <?php
+<?php
 }
 
 // Botón de cerrar sesión (formulario POST con token CSRF).

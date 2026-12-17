@@ -4,7 +4,7 @@ require_once __DIR__ . '/../includes/acceso.php';
 require_once __DIR__ . '/../includes/validaciones.php';
 require_once __DIR__ . '/../includes/imagenes.php';
 
-$usuario = exigirRol('vendedor');
+$usuario = exigirRol('vendedor', 'admin');
 $idRaw = $_SERVER['REQUEST_METHOD'] === 'POST' ? campoPost('producto_id') : ($_GET['id'] ?? '');
 $productoId = filter_var($idRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($productoId === false) {
@@ -16,7 +16,7 @@ if ($productoId === false) {
 
 $pdo = conectar();
 $consulta = $pdo->prepare(
-    "SELECT p.id, p.categoria_id, p.nombre, p.descripcion, p.tipo_producto, p.precio,
+    "SELECT p.id, p.categoria_id, p.nombre, p.descripcion, p.tipo_producto, p.categoria_licencia, p.precio,
             p.precio_original, p.porcentaje_descuento, p.ruta_imagen, p.estado
      FROM productos p WHERE p.id = :producto AND p.vendedor_id = :vendedor AND p.estado <> 'eliminado' LIMIT 1"
 );
@@ -41,6 +41,7 @@ $datos = [
     'categoria_id' => (string) $producto['categoria_id'],
     'descripcion' => $producto['descripcion'],
     'tipo_producto' => $producto['tipo_producto'],
+    'categoria_licencia' => $producto['categoria_licencia'] ?? 'aplicaciones',
     'precio_original' => number_format((float) $producto['precio_original'], 2, '.', ''),
     'porcentaje_descuento' => number_format((float) $producto['porcentaje_descuento'], 2, '.', ''),
     'url_imagen' => isset($producto['ruta_imagen']) && filter_var($producto['ruta_imagen'], FILTER_VALIDATE_URL) ? $producto['ruta_imagen'] : '',
@@ -72,6 +73,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (!in_array($datos['tipo_producto'], ['periferico', 'licencia_digital'], true)) {
         $errores['tipo_producto'] = 'Selecciona un tipo de producto válido.';
+    }
+    if ($datos['tipo_producto'] === 'licencia_digital' && !in_array($datos['categoria_licencia'], ['juegos', 'aplicaciones', 'ia', 'ofimatica'], true)) {
+        $errores['categoria_licencia'] = 'Selecciona el tipo de licencia.';
     }
     if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $precioTexto) || (float) $precioTexto <= 0) {
         $errores['precio_original'] = 'Escribe un precio mayor que cero, con máximo dos decimales.';
@@ -125,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $actualizar = $pdo->prepare(
                     'UPDATE productos
                      SET categoria_id = :categoria, nombre = :nombre, slug = :slug, descripcion = :descripcion,
-                         tipo_producto = :tipo, precio = :precio, precio_original = :original,
+                         tipo_producto = :tipo, categoria_licencia = :categoria_licencia, precio = :precio, precio_original = :original,
                          porcentaje_descuento = :descuento, ruta_imagen = :imagen
                      WHERE id = :producto AND vendedor_id = :vendedor'
                 );
@@ -135,6 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':slug' => $slug,
                     ':descripcion' => $datos['descripcion'],
                     ':tipo' => $datos['tipo_producto'],
+                    ':categoria_licencia' => $datos['tipo_producto'] === 'licencia_digital' ? $datos['categoria_licencia'] : null,
                     ':precio' => number_format($precioVenta, 2, '.', ''),
                     ':original' => number_format($base, 2, '.', ''),
                     ':descuento' => number_format($descuento, 2, '.', ''),
@@ -158,14 +163,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-abrirPaginaAuth('Editar producto', true);
+abrirPaginaAuth('Editar producto', true, ['assets/license-category.js']);
 ?>
     <div class="eyebrow">MI TIENDA</div>
     <h1>Editar <span>producto</span></h1>
     <p class="auth-lead">Actualiza la información de <b><?= e($producto['nombre']) ?></b>.</p>
-    <?php if ($errGeneral) :
-        ?><div class="auth-alert" role="alert"><?= e($errGeneral) ?></div><?php
-    endif; ?>
+    <?php if ($errGeneral): ?><div class="auth-alert" role="alert"><?= e($errGeneral) ?></div><?php endif; ?>
     <form class="seller-product-form" method="post" action="producto_editar.php?id=<?= (int) $productoId ?>" enctype="multipart/form-data" novalidate>
         <?= campoCsrf() ?>
         <input type="hidden" name="producto_id" value="<?= (int) $productoId ?>">
@@ -179,12 +182,22 @@ abrirPaginaAuth('Editar producto', true);
                 <label for="categoria_id">Categoría</label>
                 <select id="categoria_id" name="categoria_id" required<?= atributosError($errores, 'categoria_id') ?>>
                     <option value="">Selecciona una categoría</option>
-                    <?php foreach ($categorias as $categoria) : ?>
+                    <?php foreach ($categorias as $categoria): ?>
                         <option value="<?= (int) $categoria['id'] ?>"<?= $datos['categoria_id'] === (string) $categoria['id'] ? ' selected' : '' ?>><?= e($categoria['nombre']) ?></option>
                     <?php endforeach; ?>
                 </select>
                 <?= errorCampo($errores, 'categoria_id') ?>
             </div>
+        </div>
+        <div class="field license-category-field" data-license-category-wrap hidden>
+            <label for="categoria_licencia">Tipo de licencia</label>
+            <select id="categoria_licencia" name="categoria_licencia" data-license-category-select>
+                <option value="juegos"<?= $datos['categoria_licencia'] === 'juegos' ? ' selected' : '' ?>>Licencias de juegos</option>
+                <option value="aplicaciones"<?= $datos['categoria_licencia'] === 'aplicaciones' ? ' selected' : '' ?>>Licencias de aplicaciones</option>
+                <option value="ia"<?= $datos['categoria_licencia'] === 'ia' ? ' selected' : '' ?>>Licencias de inteligencia artificial</option>
+                <option value="ofimatica"<?= $datos['categoria_licencia'] === 'ofimatica' ? ' selected' : '' ?>>Licencias de ofimática</option>
+            </select>
+            <?= errorCampo($errores, 'categoria_licencia') ?>
         </div>
         <div class="field">
             <label for="descripcion">Descripción</label>
@@ -212,9 +225,7 @@ abrirPaginaAuth('Editar producto', true);
             <?= errorCampo($errores, 'porcentaje_descuento') ?>
             <p class="field-hint">Máximo 50 %. El precio final se recalcula al guardar.</p>
         </div>
-        <?php if ($imagenActual) :
-            ?><div class="field"><label>Imagen actual</label><img class="seller-current-image" src="<?= e($imagenActual) ?>" alt="Imagen actual de <?= e($producto['nombre']) ?>"></div><?php
-        endif; ?>
+        <?php if ($imagenActual): ?><div class="field"><label>Imagen actual</label><img class="seller-current-image" src="<?= e($imagenActual) ?>" alt="Imagen actual de <?= e($producto['nombre']) ?>"></div><?php endif; ?>
         <div class="field">
             <label for="imagen">Subir imagen <span class="optional">(opcional)</span></label>
             <input id="imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp"<?= atributosError($errores, 'imagen') ?>>

@@ -9,6 +9,11 @@
   if (!button || !panel) return;
 
   const actualizarLista = notificaciones => {
+    // Si los avisos no cambiaron, no se redibuja la lista: así el botón conserva su mensaje "Copiado".
+    const firma = notificaciones.map(n => n.id + ':' + n.codigo).join('|');
+    if (panel.dataset.firma === firma) return;
+    panel.dataset.firma = firma;
+
     let lista = panel.querySelector('.notification-list');
     let vacio = panel.querySelector('.notification-empty');
 
@@ -28,9 +33,18 @@
         titulo.textContent = 'Nueva licencia disponible';
         const detalle = document.createElement('span');
         detalle.textContent = `${notificacion.producto} · Pedido #${notificacion.pedido}`;
+        const fila = document.createElement('div');
+        fila.className = 'notification-code-row';
         const codigo = document.createElement('code');
         codigo.textContent = notificacion.codigo;
-        item.append(titulo, detalle, codigo);
+        const copiar = document.createElement('button');
+        copiar.type = 'button';
+        copiar.className = 'copy-button';
+        copiar.dataset.copiar = notificacion.codigo;
+        copiar.title = 'Copiar el código de ' + notificacion.producto;
+        copiar.textContent = 'Copiar';
+        fila.append(codigo, copiar);
+        item.append(titulo, detalle, fila);
         lista.append(item);
       });
     } else {

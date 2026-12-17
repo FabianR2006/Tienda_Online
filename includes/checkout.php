@@ -1,5 +1,4 @@
 <?php
-
 // Compra de prueba: lee el carrito, calcula los totales con los precios de la base de datos
 // y registra el pedido (pedidos, detalle_pedido y pagos_simulados) dentro de una transacción.
 require_once __DIR__ . '/../config/db.php';
@@ -16,6 +15,22 @@ const ESTADOS_PEDIDO = [
     'cancelado' => 'Cancelado', 'reembolsado' => 'Reembolsado',
 ];
 const ESTADOS_PAGO = ['pendiente' => 'Pendiente', 'aprobado' => 'Aprobado', 'rechazado' => 'Rechazado', 'reembolsado' => 'Reembolsado'];
+
+// Estado de entrega de cada producto de un pedido (columna detalle_pedido.estado_entrega).
+const ESTADOS_ENTREGA = ['pendiente' => 'Pendiente', 'entregado' => 'Entregado', 'canjeado' => 'Canjeado'];
+
+// Texto y color del estado de entrega de UN producto. Sin pago aprobado no hay entrega que mostrar.
+// Devuelve ['clase' => sufijo de .seller-product-status--*, 'texto' => etiqueta visible].
+function estadoEntregaProducto(string $tipo, string $estado, bool $pagoAprobado): array
+{
+    if (!$pagoAprobado) {
+        return ['clase' => 'inactivo', 'texto' => 'Sin pago aprobado'];
+    }
+    if ($estado === 'entregado' || $estado === 'canjeado') {
+        return ['clase' => $estado, 'texto' => ESTADOS_ENTREGA[$estado]];
+    }
+    return ['clase' => 'pendiente', 'texto' => $tipo === 'licencia_digital' ? 'Pendiente de canje' : 'Pendiente de entrega'];
+}
 
 function dinero(float $valor): string
 {
@@ -71,19 +86,43 @@ function resolverCarrito(PDO $pdo, array $carrito, bool $bloquear = false, float
     $ids = array_keys($carrito);
     $marcas = implode(',', array_fill(0, count($ids), '?'));
     $consulta = $pdo->prepare(
-        'SELECT id, vendedor_id, nombre, tipo_producto, precio, precio_original, porcentaje_descuento, cantidad_disponible, estado
-         FROM productos WHERE id IN (' . $marcas . ') ORDER BY id' . ($bloquear ? ' FOR UPDATE' : '')
+        'SELECT p.id, p.vendedor_id, p.nombre, p.tipo_producto, p.precio, p.precio_original,
+                p.porcentaje_descuento, p.cantidad_disponible, p.estado
+         FROM productos p WHERE p.id IN (' . $marcas . ') ORDER BY p.id' . ($bloquear ? ' FOR UPDATE' : '')
     );
     $consulta->execute($ids);
     $filas = [];
     foreach ($consulta->fetchAll() as $fila) {
+        $fila['vendedor_activo'] = $fila['vendedor_id'] === null ? 1 : 0;
         $filas[(int) $fila['id']] = $fila;
+    }
+
+    $vendedoresIds = array_values(array_unique(array_filter(array_map(
+        static fn (array $fila): ?int => $fila['vendedor_id'] === null ? null : (int) $fila['vendedor_id'],
+        $filas
+    ))));
+    if ($vendedoresIds) {
+        $marcasVendedores = implode(',', array_fill(0, count($vendedoresIds), '?'));
+        $consultaVendedores = $pdo->prepare(
+            'SELECT id, activo FROM usuarios WHERE id IN (' . $marcasVendedores . ') ORDER BY id' . ($bloquear ? ' FOR UPDATE' : '')
+        );
+        $consultaVendedores->execute($vendedoresIds);
+        $estadoVendedores = [];
+        foreach ($consultaVendedores->fetchAll() as $vendedor) {
+            $estadoVendedores[(int) $vendedor['id']] = (int) $vendedor['activo'];
+        }
+        foreach ($filas as &$fila) {
+            if ($fila['vendedor_id'] !== null) {
+                $fila['vendedor_activo'] = $estadoVendedores[(int) $fila['vendedor_id']] ?? 0;
+            }
+        }
+        unset($fila);
     }
 
     $quitados = 0;
     foreach ($carrito as $id => $cantidad) {
         $fila = $filas[$id] ?? null;
-        if (!$fila || in_array($fila['estado'], ['borrador', 'inactivo'], true)) {
+        if (!$fila || in_array($fila['estado'], ['borrador', 'inactivo', 'eliminado'], true) || (int) $fila['vendedor_activo'] !== 1) {
             $quitados++;
             continue;
         }
@@ -96,10 +135,12 @@ function resolverCarrito(PDO $pdo, array $carrito, bool $bloquear = false, float
         } else {
             $precio = $precioBase;
         }
-        $disponible = $fila['estado'] === 'activo' ? (int) $fila['cantidad_disponible'] : 0;
+        $disponible = $fila['estado'] === 'activo' && (int) $fila['vendedor_activo'] === 1 ? (int) $fila['cantidad_disponible'] : 0;
 
         $problema = null;
-        if ($compradorId !== null && $fila['vendedor_id'] !== null && (int) $fila['vendedor_id'] === $compradorId) {
+        if ((int) $fila['vendedor_activo'] !== 1) {
+            $problema = 'El vendedor está temporalmente suspendido.';
+        } elseif ($compradorId !== null && $fila['vendedor_id'] !== null && (int) $fila['vendedor_id'] === $compradorId) {
             // Un vendedor puede comprar, pero no sus propios productos (así no se generan puntos con sus propias ventas).
             $problema = 'Es tu propio producto: no puedes comprarlo.';
         } elseif ($disponible < 1) {

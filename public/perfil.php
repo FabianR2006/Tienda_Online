@@ -33,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!validarCsrf()) {
         $errGeneral = 'El formulario expiró. Vuelve a intentarlo.';
+
     } elseif ($accion === 'datos') {
         $datos['nombres']   = trim(campoPost('nombres'));
         $datos['apellidos'] = trim(campoPost('apellidos'));
@@ -82,6 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
+
     } elseif ($accion === 'clave') {
         $actual    = campoPost('clave_actual');
         $nueva     = campoPost('clave_nueva');
@@ -118,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $aviso = tomarFlash();
-$esVendedor = $sesion['rol'] === 'vendedor';
+$esVendedor = in_array($sesion['rol'], ['vendedor', 'admin'], true);
 
 abrirPaginaAuth('Mi perfil', true);
 ?>
@@ -130,9 +132,7 @@ abrirPaginaAuth('Mi perfil', true);
     </p>
 
     <?php mostrarFlash($aviso); ?>
-    <?php if ($errGeneral) :
-        ?><div class="auth-alert" role="alert"><?= e($errGeneral) ?></div><?php
-    endif; ?>
+    <?php if ($errGeneral): ?><div class="auth-alert" role="alert"><?= e($errGeneral) ?></div><?php endif; ?>
 
     <section class="account-section">
         <h2>Datos básicos</h2>
@@ -168,7 +168,7 @@ abrirPaginaAuth('Mi perfil', true);
             <div class="field">
                 <label for="idioma">Idioma preferido</label>
                 <select id="idioma" name="idioma">
-                    <?php foreach (IDIOMAS as $codigo => $nombre) : ?>
+                    <?php foreach (IDIOMAS as $codigo => $nombre): ?>
                         <option value="<?= e($codigo) ?>"<?= $datos['idioma'] === $codigo ? ' selected' : '' ?>><?= e($nombre) ?></option>
                     <?php endforeach; ?>
                 </select>
@@ -209,9 +209,10 @@ abrirPaginaAuth('Mi perfil', true);
     <section class="account-section">
         <h2>Mi espacio</h2>
         <div class="auth-actions">
-            <?php if ($esVendedor) : ?>
+            <?php if ($esVendedor): ?>
                 <a class="secondary-button" href="vendedor.php">Panel de vendedor</a>
             <?php endif; ?>
+            <?php if ($sesion['rol'] === 'admin'): ?><a class="secondary-button" href="admin.php">Panel de administrador</a><?php endif; ?>
             <a class="secondary-button" href="mis_pedidos.php"><?= e(etiquetaCompras($sesion['rol'])) ?></a>
             <?php formularioCerrarSesion(); ?>
         </div>

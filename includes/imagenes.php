@@ -1,5 +1,4 @@
 <?php
-
 // Validación y almacenamiento local de imágenes de productos.
 const TAMANO_MAX_IMAGEN_PRODUCTO = 5242880; // 5 MB
 

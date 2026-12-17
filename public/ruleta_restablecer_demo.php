@@ -1,5 +1,4 @@
 <?php
-
 // Herramienta exclusiva de desarrollo local: deja el saldo de prueba en 100 puntos.
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/validaciones.php';
@@ -33,7 +32,7 @@ $pdo = null;
 try {
     $pdo = conectar();
     $pdo->beginTransaction();
-    $bloqueo = $pdo->prepare("SELECT id FROM usuarios WHERE id = :id AND rol IN ('cliente', 'vendedor') AND activo = 1 FOR UPDATE");
+    $bloqueo = $pdo->prepare("SELECT id FROM usuarios WHERE id = :id AND rol IN ('cliente', 'vendedor', 'admin') AND activo = 1 FOR UPDATE");
     $bloqueo->execute([':id' => $usuario['id']]);
     if (!$bloqueo->fetchColumn()) {
         $pdo->rollBack();
@@ -53,9 +52,7 @@ try {
     $pdo->commit();
     responderResetRuleta(200, ['ok' => true, 'balance' => 100, 'message' => 'Saldo de prueba restablecido a 100 puntos.']);
 } catch (Throwable $ex) {
-    if ($pdo instanceof PDO && $pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
+    if ($pdo instanceof PDO && $pdo->inTransaction()) $pdo->rollBack();
     error_log('PixelLoot restablecer puntos demo: ' . $ex->getMessage());
     responderResetRuleta(500, ['ok' => false, 'error' => 'No pudimos restablecer los puntos de prueba.']);
 }

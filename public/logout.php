@@ -1,5 +1,4 @@
 <?php
-
 // Cierra la sesión. Solo acepta POST con token CSRF, para que otra página no pueda cerrarla sola.
 require_once __DIR__ . '/../includes/auth.php';
 

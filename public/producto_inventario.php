@@ -1,26 +1,38 @@
 <?php
-
 // Actualiza existencias solo de productos propios del vendedor autenticado.
 require_once __DIR__ . '/../includes/acceso.php';
 require_once __DIR__ . '/../includes/validaciones.php';
+require_once __DIR__ . '/../includes/catalogo.php';
 
-$usuario = exigirRol('vendedor');
+$usuario = exigirRol('vendedor', 'admin');
+$esAjax = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
+
+function responderInventario(bool $esAjax, string $tipo, string $mensaje, array $datos = [], int $codigo = 200): never
+{
+    if ($esAjax) {
+        http_response_code($codigo);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => $codigo < 400, 'tipo' => $tipo, 'mensaje' => $mensaje] + $datos, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    flash($tipo, $mensaje);
+    header('Location: vendedor.php#mis-productos');
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: vendedor.php');
     exit;
 }
 if (!validarCsrf()) {
-    flash('aviso', 'El formulario expiró. Recarga el panel e inténtalo de nuevo.');
-    header('Location: vendedor.php#mis-productos');
-    exit;
+    responderInventario($esAjax, 'aviso', 'El formulario expiró. Recarga el panel e inténtalo de nuevo.', [], 419);
 }
 
 $productoId = filter_var(campoPost('producto_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $cantidad = filter_var(campoPost('cantidad_disponible'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 4294967295]]);
 if ($productoId === false || $cantidad === false) {
-    flash('aviso', 'El producto o la cantidad de existencias no son válidos.');
-    header('Location: vendedor.php#mis-productos');
-    exit;
+    responderInventario($esAjax, 'aviso', 'El producto o la cantidad de existencias no son válidos.', [], 422);
 }
 
 try {
@@ -31,15 +43,11 @@ try {
     $estadoActual = $consulta->fetchColumn();
     if ($estadoActual === false) {
         $pdo->rollBack();
-        flash('aviso', 'No encontramos ese producto en tu tienda.');
-        header('Location: vendedor.php#mis-productos');
-        exit;
+        responderInventario($esAjax, 'aviso', 'No encontramos ese producto en tu tienda.', [], 404);
     }
     if ($estadoActual === 'eliminado') {
         $pdo->rollBack();
-        flash('aviso', 'No se pueden cambiar las existencias de una publicación eliminada.');
-        header('Location: vendedor.php#mis-productos');
-        exit;
+        responderInventario($esAjax, 'aviso', 'No se pueden cambiar las existencias de una publicación eliminada.', [], 409);
     }
 
     // Los productos pausados o en borrador mantienen su estado. Activos y agotados
@@ -59,16 +67,27 @@ try {
         ':vendedor' => $usuario['id'],
     ]);
     $pdo->commit();
-    flash('ok', $cantidad === 0
-        ? 'Existencias actualizadas. El producto quedó agotado si estaba publicado.'
-        : 'Existencias actualizadas correctamente.');
+    if ($cantidad === 0) {
+        $tipoMensaje = 'ok';
+        $mensaje = 'Existencias actualizadas. El producto quedó agotado si estaba publicado.';
+    } elseif ($estadoNuevo === 'activo' && pocasExistencias($cantidad)) {
+        $tipoMensaje = 'aviso';
+        $mensaje = 'Existencias actualizadas, pero quedan pocas unidades (' . $cantidad . '). Considera reponer el inventario.';
+    } else {
+        $tipoMensaje = 'ok';
+        $mensaje = 'Existencias actualizadas correctamente.';
+    }
+    $etiquetasEstado = ['borrador' => 'Borrador', 'activo' => 'Activo', 'agotado' => 'Agotado', 'inactivo' => 'Inactivo'];
+    responderInventario($esAjax, $tipoMensaje, $mensaje, [
+        'cantidad' => $cantidad,
+        'estado' => $estadoNuevo,
+        'estado_etiqueta' => $etiquetasEstado[$estadoNuevo] ?? $estadoNuevo,
+        'pocas_existencias' => $estadoNuevo === 'activo' && pocasExistencias($cantidad),
+    ]);
 } catch (Throwable $ex) {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     error_log('PixelLoot actualizar inventario: ' . $ex->getMessage());
-    flash('aviso', 'No pudimos actualizar las existencias. Inténtalo de nuevo.');
+    responderInventario($esAjax, 'aviso', 'No pudimos actualizar las existencias. Inténtalo de nuevo.', [], 500);
 }
-
-header('Location: vendedor.php#mis-productos');
-exit;

@@ -1,5 +1,4 @@
 <?php
-
 // Prueba rápida de la conexión. Abrir en http://localhost/<carpeta-del-proyecto>/config/probar_conexion.php
 // Solo para desarrollo: bórralo antes de publicar, porque muestra el mensaje de error de MySQL.
 require_once __DIR__ . '/db.php';

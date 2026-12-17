@@ -1,5 +1,4 @@
 <?php
-
 // Sesiones y funciones de seguridad para cuentas de cliente y vendedor.
 require_once __DIR__ . '/../config/db.php';
 
@@ -8,7 +7,7 @@ const INACTIVIDAD_MAX = 1800;
 
 // Tipos de cuenta que pueden comprar. El vendedor compra con su misma cuenta, sin convertirla en
 // cliente: lo que compra y lo que vende se manejan por separado.
-const ROLES_COMPRADORES = ['cliente', 'vendedor'];
+const ROLES_COMPRADORES = ['cliente', 'vendedor', 'admin'];
 
 function puedeComprar(?array $usuario): bool
 {
@@ -18,7 +17,7 @@ function puedeComprar(?array $usuario): bool
 // Nombre de la sección donde cada cuenta ve lo que COMPRÓ.
 function etiquetaCompras(string $rol): string
 {
-    return $rol === 'vendedor' ? 'Mis compras' : 'Mis pedidos';
+    return in_array($rol, ['vendedor', 'admin'], true) ? 'Mis compras' : 'Mis pedidos';
 }
 
 // Dirección de un archivo de assets con un número de versión según su contenido

@@ -1,5 +1,4 @@
 <?php
-
 // Sistema de puntos (TS-07 / issue #22): cálculo, registro y saldo.
 //
 // El saldo de un usuario NO se guarda en una columna: es la suma de `cambio_puntos` de sus
@@ -69,8 +68,7 @@ function acreditarPuntosDetalle(PDO $pdo, int $detalleId): int
         $detalle = $consulta->fetch();
 
         $puntos = 0;
-        if (
-            $detalle
+        if ($detalle
             && $detalle['estado_pago'] === 'aprobado'
             && in_array($detalle['estado_entrega'], ESTADOS_QUE_ACREDITAN, true)
         ) {

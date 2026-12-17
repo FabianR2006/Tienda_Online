@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   apellidos VARCHAR(80) NOT NULL,
   correo VARCHAR(190) NOT NULL,
   hash_contrasena VARCHAR(255) NOT NULL,
-  rol ENUM('cliente', 'vendedor') NOT NULL DEFAULT 'cliente',
+  rol ENUM('cliente', 'vendedor', 'admin') NOT NULL DEFAULT 'cliente',
   idioma_preferido ENUM('es', 'en', 'pt') NOT NULL DEFAULT 'es',
   activo TINYINT(1) NOT NULL DEFAULT 1,
   creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -32,12 +32,13 @@ CREATE TABLE IF NOT EXISTS categorias (
 
 CREATE TABLE IF NOT EXISTS productos (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  vendedor_id INT UNSIGNED NULL COMMENT 'NULL para productos demo del catalogo central',
+  vendedor_id INT UNSIGNED NULL COMMENT 'NULL para productos administrados por la plataforma',
   categoria_id INT UNSIGNED NOT NULL,
   nombre VARCHAR(180) NOT NULL,
   slug VARCHAR(200) NOT NULL,
   descripcion TEXT NOT NULL,
   tipo_producto ENUM('periferico', 'licencia_digital') NOT NULL,
+  categoria_licencia ENUM('juegos', 'aplicaciones', 'ia', 'ofimatica', 'otras') NULL,
   precio DECIMAL(12,2) NOT NULL,
   precio_original DECIMAL(12,2) NOT NULL,
   porcentaje_descuento DECIMAL(5,2) NOT NULL DEFAULT 0.00,
@@ -54,6 +55,21 @@ CREATE TABLE IF NOT EXISTS productos (
   CONSTRAINT fk_productos_categoria FOREIGN KEY (categoria_id) REFERENCES categorias(id),
   CONSTRAINT chk_productos_precios CHECK (precio >= 0 AND precio_original >= precio),
   CONSTRAINT chk_productos_descuento CHECK (porcentaje_descuento BETWEEN 0 AND 50)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS moderaciones_productos (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  accion ENUM('retiro', 'restauracion') NOT NULL DEFAULT 'retiro',
+  administrador_id INT UNSIGNED NOT NULL,
+  producto_id INT UNSIGNED NOT NULL,
+  estado_anterior VARCHAR(20) NOT NULL,
+  motivo VARCHAR(500) NOT NULL,
+  creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_moderaciones_producto_fecha (producto_id, creado_en),
+  KEY idx_moderaciones_admin_fecha (administrador_id, creado_en),
+  CONSTRAINT fk_moderaciones_administrador FOREIGN KEY (administrador_id) REFERENCES usuarios(id),
+  CONSTRAINT fk_moderaciones_producto FOREIGN KEY (producto_id) REFERENCES productos(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS promociones (
@@ -241,31 +257,21 @@ CREATE TABLE IF NOT EXISTS codigos_licencia_digital (
   CONSTRAINT fk_codigos_licencia_digital_usuario FOREIGN KEY (usuario_asignado_id) REFERENCES usuarios(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Catalogo ficticio para la demostracion del esquema.
+-- Categorias iniciales para que los vendedores puedan clasificar sus publicaciones.
 INSERT IGNORE INTO categorias (nombre, slug) VALUES
   ('Audio', 'audio'),
   ('Teclados', 'teclados'),
   ('Accesorios', 'accesorios'),
   ('Licencias digitales', 'licencias-digitales');
 
-INSERT IGNORE INTO productos
-  (vendedor_id, categoria_id, nombre, slug, descripcion, tipo_producto, precio, precio_original, porcentaje_descuento, cantidad_disponible, estado)
-SELECT NULL, c.id, 'Auriculares Nova X', 'auriculares-nova-x', 'Producto ficticio de demostracion.', 'periferico', 189900, 229900, 17, 12, 'activo' FROM categorias c WHERE c.slug = 'audio';
-INSERT IGNORE INTO productos
-  (vendedor_id, categoria_id, nombre, slug, descripcion, tipo_producto, precio, precio_original, porcentaje_descuento, cantidad_disponible, estado)
-SELECT NULL, c.id, 'Teclado mecanico K68', 'teclado-mecanico-k68', 'Producto ficticio de demostracion.', 'periferico', 249900, 299900, 17, 7, 'activo' FROM categorias c WHERE c.slug = 'teclados';
-INSERT IGNORE INTO productos
-  (vendedor_id, categoria_id, nombre, slug, descripcion, tipo_producto, precio, precio_original, porcentaje_descuento, cantidad_disponible, estado)
-SELECT NULL, c.id, 'Mouse gamer Pulse', 'mouse-gamer-pulse', 'Producto ficticio de demostracion.', 'periferico', 119900, 139900, 14, 18, 'activo' FROM categorias c WHERE c.slug = 'accesorios';
-INSERT IGNORE INTO productos
-  (vendedor_id, categoria_id, nombre, slug, descripcion, tipo_producto, precio, precio_original, porcentaje_descuento, cantidad_disponible, estado)
-SELECT NULL, c.id, 'Licencia creativa Pro', 'licencia-creativa-pro', 'Licencia ficticia para demostracion academica.', 'licencia_digital', 89900, 109900, 18, 30, 'activo' FROM categorias c WHERE c.slug = 'licencias-digitales';
-INSERT IGNORE INTO productos
-  (vendedor_id, categoria_id, nombre, slug, descripcion, tipo_producto, precio, precio_original, porcentaje_descuento, cantidad_disponible, estado)
-SELECT NULL, c.id, 'Control inalambrico Arc', 'control-inalambrico-arc', 'Producto ficticio de demostracion.', 'periferico', 179900, 179900, 0, 5, 'activo' FROM categorias c WHERE c.slug = 'accesorios';
-INSERT IGNORE INTO productos
-  (vendedor_id, categoria_id, nombre, slug, descripcion, tipo_producto, precio, precio_original, porcentaje_descuento, cantidad_disponible, estado)
-SELECT NULL, c.id, 'Licencia Office Plus', 'licencia-office-plus', 'Licencia ficticia para demostracion academica.', 'licencia_digital', 129900, 159900, 19, 25, 'activo' FROM categorias c WHERE c.slug = 'licencias-digitales';
+UPDATE productos SET categoria_licencia = CASE
+  WHEN LOWER(nombre) LIKE '%office%' OR LOWER(nombre) LIKE '%microsoft 365%' OR LOWER(nombre) LIKE '%word%'
+    OR LOWER(nombre) LIKE '%excel%' OR LOWER(nombre) LIKE '%powerpoint%' OR LOWER(nombre) LIKE '%libreoffice%' THEN 'ofimatica'
+  WHEN LOWER(nombre) LIKE '%inteligencia artificial%' OR LOWER(nombre) LIKE '%chatgpt%' OR LOWER(nombre) LIKE '%openai%'
+    OR LOWER(nombre) LIKE '%claude%' OR LOWER(nombre) LIKE '%gemini%' OR LOWER(nombre) LIKE '%copilot%' THEN 'ia'
+  ELSE COALESCE(categoria_licencia, 'otras')
+END
+WHERE tipo_producto = 'licencia_digital';
 
 INSERT INTO recompensas (codigo, nombre, descripcion, tipo_recompensa, porcentaje_descuento, puntos_otorgados, probabilidad_porcentaje, color_ruleta) VALUES
   ('coupon-5', 'Cupon de 5 %', 'Cupon de demostracion para la proxima compra; el canje requiere backend.', 'descuento', 5, 0, 40, '#20B58B'),

@@ -1,10 +1,9 @@
 <?php
-
 // Activa o pausa una publicación propia, con control de propiedad y stock.
 require_once __DIR__ . '/../includes/acceso.php';
 require_once __DIR__ . '/../includes/validaciones.php';
 
-$usuario = exigirRol('vendedor');
+$usuario = exigirRol('vendedor', 'admin');
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: vendedor.php');
     exit;

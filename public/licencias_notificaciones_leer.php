@@ -1,5 +1,4 @@
 <?php
-
 // Marca como leídas las notificaciones de licencias cuando el usuario abre la campana.
 require_once __DIR__ . '/../includes/acceso.php';
 

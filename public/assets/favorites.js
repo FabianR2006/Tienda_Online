@@ -3,10 +3,12 @@
 // tarjeta. Observa #productGrid y, cada vez que app.js vuelve a dibujar las
 // tarjetas, les agrega el botón de corazón y aplica el filtro de favoritos.
 (() => {
-  const STORAGE_KEY = 'pixelLootFavorites';
+  const userId = document.querySelector('meta[name="pixel-user"]')?.content;
+  const STORAGE_KEY = userId ? `pixelLootFavorites:${userId}` : 'pixelLootFavorites';
   const grid = document.querySelector('#productGrid');
   const chips = document.querySelector('.filter-chips');
   if (!grid || !chips) return;
+  if (!userId) return; // Los invitados pueden explorar, pero no guardar ni filtrar favoritos.
 
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
 
@@ -22,7 +24,17 @@
   const favorites = load();
   const save = () => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...favorites])); } catch (error) { /* modo privado o lleno */ }
+    if (userId) {
+      const body = new URLSearchParams({csrf: document.querySelector('meta[name="pixel-csrf"]')?.content || '', ids: JSON.stringify([...favorites])});
+      fetch('favoritos.php', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body}).catch(() => {});
+    }
   };
+  if (userId) fetch('favoritos.php').then(r => r.json()).then(data => {
+    if (!data.ok) return;
+    favorites.clear(); data.ids.forEach(id => favorites.add(Number(id)));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...favorites])); } catch (error) {}
+    renderChip(); sync();
+  }).catch(() => {});
 
   let onlyFavorites = false;
 

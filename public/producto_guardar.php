@@ -1,12 +1,11 @@
 <?php
-
 // Registra un producto nuevo y lo asocia exclusivamente al vendedor autenticado.
 require_once __DIR__ . '/../includes/acceso.php';
 require_once __DIR__ . '/../includes/validaciones.php';
 require_once __DIR__ . '/../includes/imagenes.php';
 
 $volver = 'Location: vendedor.php';
-$usuario = exigirRol('vendedor');
+$usuario = exigirRol('vendedor', 'admin');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: vendedor.php');
@@ -23,6 +22,7 @@ $nombre = trim(campoPost('nombre'));
 $categoriaId = filter_var(campoPost('categoria_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $descripcion = trim(campoPost('descripcion'));
 $tipo = campoPost('tipo_producto');
+$categoriaLicencia = campoPost('categoria_licencia');
 $precioTexto = trim(campoPost('precio'));
 $descuentoTexto = trim(campoPost('porcentaje_descuento'));
 $existencias = filter_var(campoPost('cantidad_disponible'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 4294967295]]);
@@ -41,6 +41,9 @@ if ($descripcion === '' || mb_strlen($descripcion, 'UTF-8') > 10000) {
 }
 if (!in_array($tipo, ['periferico', 'licencia_digital'], true)) {
     $errores[] = 'Selecciona un tipo de producto válido.';
+}
+if ($tipo === 'licencia_digital' && !in_array($categoriaLicencia, ['juegos', 'aplicaciones', 'ia', 'ofimatica'], true)) {
+    $errores[] = 'Selecciona una categoría válida para la licencia.';
 }
 if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $precioTexto) || (float) $precioTexto <= 0) {
     $errores[] = 'Escribe un precio mayor que cero, con máximo dos decimales.';
@@ -95,9 +98,9 @@ try {
         : ($urlImagen !== '' ? $urlImagen : null);
 
     $insertar = $pdo->prepare(
-        'INSERT INTO productos (vendedor_id, categoria_id, nombre, slug, descripcion, tipo_producto,
+        'INSERT INTO productos (vendedor_id, categoria_id, nombre, slug, descripcion, tipo_producto, categoria_licencia,
                                 precio, precio_original, porcentaje_descuento, cantidad_disponible, ruta_imagen, estado)
-         VALUES (:vendedor, :categoria, :nombre, :slug, :descripcion, :tipo,
+         VALUES (:vendedor, :categoria, :nombre, :slug, :descripcion, :tipo, :categoria_licencia,
                  :precio, :precio_original, :descuento, :existencias, :imagen, :estado)'
     );
     $insertar->execute([
@@ -107,6 +110,7 @@ try {
         ':slug' => $slug,
         ':descripcion' => $descripcion,
         ':tipo' => $tipo,
+        ':categoria_licencia' => $tipo === 'licencia_digital' ? $categoriaLicencia : null,
         ':precio' => $precio,
         ':precio_original' => number_format($precioOriginal, 2, '.', ''),
         ':descuento' => number_format($descuento, 2, '.', ''),

@@ -1,5 +1,4 @@
 <?php
-
 // Consulta las notificaciones de licencia que ya cumplieron la demora simulada de cinco segundos.
 require_once __DIR__ . '/../includes/acceso.php';
 

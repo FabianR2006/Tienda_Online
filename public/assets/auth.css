@@ -233,3 +233,28 @@
 .account-nav a:hover{color:#e1d6ff}
 .account-nav a.activo{color:#fff;border-bottom-color:var(--purple)}
 .account-nav-sep{width:1px;height:14px;background:var(--line)}
+
+/* Botón "Copiar código" (Mis licencias y campana de notificaciones) */
+.copy-button{flex:none;padding:7px 12px;border:1px solid #9b7bff66;border-radius:6px;background:#202330;color:#d7c8ff;font-size:13px;font-weight:700;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.copy-button:hover{background:#2a2540;border-color:#9b7bff}
+.copy-button:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.copy-button.is-copied{border-color:#85e0bd88;background:#183328;color:#cdfbe6}
+.copy-button.is-error{border-color:#f0749c88;background:#3a1c2a;color:#ffd6e3}
+.roulette-code-value code{overflow-wrap:anywhere}
+.notification-code-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.notification-code-row .copy-button{padding:5px 9px;font-size:12px}
+
+/* Entrega por producto (Mis compras) y filtro de Mis ventas */
+.seller-product-status--entregado{background:#183328;color:#cdfbe6}
+.seller-product-status--parcial{background:#241f3a;color:#e1d6ff}
+.delivery-date{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+.delivery-summary{margin:10px 0 0}
+.sales-filter-note{margin:-6px 0 14px}
+
+/* Aviso de pocas existencias (panel del vendedor) */
+.stock-alert{margin:0 0 16px;border-color:#f2d99d66;background:#302b1c;color:#f2d99d}
+.stock-alert b{color:#fff}
+.stock-alert-list{margin:8px 0 0;padding-left:20px}
+.stock-alert-list li{margin:2px 0}
+.account-table tr.is-low-stock td{background:rgba(242,217,157,.06)}
+.stock-warning{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:20px;background:#302b1c;color:#f2d99d;font-size:12px;font-weight:700}

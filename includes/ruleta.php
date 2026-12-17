@@ -1,5 +1,4 @@
 <?php
-
 // Ruleta de recompensas (issues #23 y #24): conecta la ruleta con los puntos del usuario y
 // guarda los premios y canjes.
 //
@@ -225,7 +224,7 @@ function girarRuleta(PDO $pdo, int $usuarioId): array
                 'tipo'        => $premio['tipo_recompensa'],
                 'descuento'   => (float) $premio['porcentaje_descuento'],
                 'puntos'      => (int) $premio['puntos_otorgados'],
-                'probabilidad' => (float) $premio['probabilidad_porcentaje'],
+                'probabilidad'=> (float) $premio['probabilidad_porcentaje'],
                 'color'       => $premio['color_ruleta'],
             ],
             'canje'   => $canje,
